@@ -1,0 +1,84 @@
+# 태그(v4.11.4.0 같은)를 푸시하면 테스트 → 빌드 → GitHub 릴리스에 TamaPoke_v{버전}.zip을 올립니다.
+# Actions 탭에서 직접 실행(workflow_dispatch)하면 릴리스 없이 빌드 결과만 아티팩트로 남깁니다.
+#
+# 주의 1: 태그 버전은 TamaPoke.csproj의 FileVersion과 같아야 합니다. (version.json과 앱 자동 업데이트 주소가 이 값으로 만들어집니다)
+# 주의 2: Data/*.json(포켓몬·기술 데이터)은 git에 없으므로 직전 릴리스 zip에서 꺼내 그대로 넣습니다.
+#         데이터를 새로 갱신해서 배포하려면 로컬에서 만든 zip으로 릴리스 파일을 직접 교체해야 합니다.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: 버전 정하기 (태그와 FileVersion 일치 확인)
+        id: version
+        shell: pwsh
+        run: |
+          $fileVersion = ([xml](Get-Content TamaPoke.csproj -Raw)).Project.PropertyGroup.FileVersion | Where-Object { $_ } | Select-Object -First 1
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $v = "${{ github.ref_name }}".TrimStart("v")
+            if ($v -ne $fileVersion) {
+              Write-Error "태그 버전($v)과 TamaPoke.csproj의 FileVersion($fileVersion)이 다릅니다. FileVersion을 올린 커밋에 태그를 붙여 주세요."
+              exit 1
+            }
+          } else { $v = $fileVersion }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: 직전 릴리스에서 Data 폴더 가져오기
+        shell: pwsh
+        run: |
+          # 가장 최근 릴리스의 zip에서 Data/*.json만 꺼냅니다.
+          $tag = gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName
+          gh release download $tag --repo "${{ github.repository }}" --pattern "TamaPoke_v*.zip" --output prev.zip --clobber
+          Expand-Archive prev.zip -DestinationPath prev -Force
+          if (-not (Test-Path prev/Data/pokemon_data.json)) { Write-Error "직전 릴리스($tag) zip에 Data 폴더가 없습니다."; exit 1 }
+          Write-Host "Data 출처: $tag"
+          Get-ChildItem prev/Data
+
+      - name: 빌드
+        run: dotnet build TamaPoke.csproj -c Release
+
+      - name: 테스트 (전투 회귀 테스트, 약 10분)
+        shell: pwsh
+        run: |
+          # 테스트 프로젝트는 bin/Debug의 Data를 읽습니다.
+          New-Item -ItemType Directory -Force bin/Debug/net9.0-windows/Data | Out-Null
+          Copy-Item prev/Data/*.json bin/Debug/net9.0-windows/Data/
+          dotnet run --project Tests/BattleTests -c Release
+          if ($LASTEXITCODE -ne 0) { Write-Error "테스트 실패 ($LASTEXITCODE건)"; exit 1 }
+
+      - name: zip 만들기
+        shell: pwsh
+        run: |
+          $out = "bin/Release/net9.0-windows"
+          Copy-Item prev/Data -Destination $out -Recurse -Force
+          Compress-Archive -Path "$out/*" -DestinationPath "TamaPoke_v${{ steps.version.outputs.version }}.zip"
+
+      - name: 빌드 결과 보관
+        uses: actions/upload-artifact@v4
+        with:
+          name: TamaPoke_v${{ steps.version.outputs.version }}
+          path: TamaPoke_v${{ steps.version.outputs.version }}.zip
+
+      - name: GitHub 릴리스 만들기
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: TamaPoke_v${{ steps.version.outputs.version }}.zip
+          generate_release_notes: true
