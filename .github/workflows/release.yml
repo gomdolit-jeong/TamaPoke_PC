@@ -51,6 +51,20 @@ jobs:
           Write-Host "Data 출처: $tag"
           Get-ChildItem prev/Data
 
+      - name: 구글 로그인 설정 넣기 (클라우드 세이브)
+        shell: pwsh
+        env:
+          CLOUD_OAUTH_JSON: ${{ secrets.CLOUD_OAUTH_JSON }}
+        run: |
+          # 저장소 비밀값 CLOUD_OAUTH_JSON = { "client_id": "...", "client_secret": "..." } (구글 "데스크톱 앱" OAuth 클라이언트)
+          # 비밀값이 없으면 클라우드 세이브 없이 빌드합니다. (설정 창에 "로그인 설정 없음"으로 표시)
+          if ($env:CLOUD_OAUTH_JSON) {
+            Set-Content -Path cloud_oauth.json -Value $env:CLOUD_OAUTH_JSON -Encoding utf8NoBOM
+            Write-Host "클라우드 세이브 로그인 설정 포함"
+          } else {
+            Write-Host "::warning::CLOUD_OAUTH_JSON 비밀값이 없어 클라우드 세이브 없이 빌드합니다."
+          }
+
       - name: 빌드
         run: dotnet build TamaPoke.csproj -c Release
 

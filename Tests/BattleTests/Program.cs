@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using TamaPoke.Models;
 using System.Linq;
 using TamaPoke.Utils;
+using TamaPoke.Utils.Cloud;
 
 static class T
 {
@@ -487,14 +488,80 @@ static class T
         Check("쓰러진 내 포켓몬에게 안 걸림", p.PlayerHp == 0 && p.PlayerAilment == SkillAilment.None, $"HP {p.PlayerHp}, {p.PlayerAilment}");
     }
 
+    // 클라우드 세이브: PC ↔ 웹 세이브 변환 (네트워크 없이)
+    static void CloudTests()
+    {
+        // 모습 이름
+        Check("모습: 파일 → 폼", WebSaveConverter.FormFromFile("p0025_Shiny_Female.bin", 25) == "Shiny_Female" && WebSaveConverter.FormFromFile("p0025.bin", 25) == "" && WebSaveConverter.FormFromFile("p0000.bin", -1) == "", "");
+        Check("모습: 폼 → 파일", WebSaveConverter.FileFromForm(19, "Alola") == "p0019_Alola.bin" && WebSaveConverter.FileFromForm(19, "") == "p0019.bin" && WebSaveConverter.FileFromForm(-1, "Shiny") == "p0000.bin", "");
+
+        // PC 세이브에 실제로 있는 이름인지 (이름이 다르면 조용히 안 옮겨지므로)
+        var real = new PokemonState { SpeciesId = 25, AgeMinutes = 600, Fullness = 55, Bond = 70, IsShiny = true };
+        var realNode = System.Text.Json.Nodes.JsonNode.Parse(real.SerializeForCloud())!.AsObject();
+        var missing = WebSaveConverter.SharedKeys.Where(k => !realNode.ContainsKey(k)).ToList();
+        Check("공유 항목이 모두 PC 세이브에 있음", missing.Count == 0, string.Join(",", missing));
+
+        // PC → 웹: 대표는 파티에서 빠지고, 웹 전용 값은 바탕에서 지킴
+        string pcJson = """
+        { "SpeciesId": 25, "SpriteFileName": "p0025_Shiny.bin", "AgeMinutes": 125, "Fullness": 40, "IsShiny": true,
+          "Genes": { "HpGene": 101, "AtkGene": 102, "DefGene": 103, "SpeGene": 104 }, "Skills": [85, 0, 0, 0],
+          "GymBadges": 3, "MegaShards": { "venusaurite": 2 }, "UnlockedPokemon": [1, 25], "LastPlayedDate": "2026-12-17T00:00:00+09:00",
+          "Party": [
+            { "SpeciesId": 25, "SpriteFileName": "p0025_Shiny.bin", "Level": 3, "AgeMinutes": 125, "Genes": { "HpGene": 101, "AtkGene": 102, "DefGene": 103, "SpeGene": 104 } },
+            { "SpeciesId": 19, "Name": "꼬렛", "SpriteFileName": "p0019_Alola.bin", "Level": 5, "AgeMinutes": 250, "Skills": [33, 0, 0, 0], "Genes": { "HpGene": 90, "AtkGene": 90, "DefGene": 90, "SpeGene": 90 } }
+          ],
+          "Inventory": [ { "ItemId": "monsterball", "Quantity": 4 }, { "ItemId": "potion", "Quantity": 2 } ],
+          "IsMuted": true }
+        """;
+        string baseWeb = """
+        { "SaveVersion": 1, "SpeciesId": 1, "SpriteForm": "", "AgeMinutes": 60, "AgeSeconds": 30, "EvolvedFromSpeciesId": 7, "IsMuted": false,
+          "SurvivalBestScore": 999, "ArenaNickname": "Ash", "Settings": { "FarewellAgeDays": 5 }, "Party": [], "Items": { "potion": 9 } }
+        """;
+        var web = System.Text.Json.Nodes.JsonNode.Parse(WebSaveConverter.ToWeb(pcJson, baseWeb))!;
+        Check("PC→웹: 대표 값과 모습", (int)web["SpeciesId"]! == 25 && (string)web["SpriteForm"]! == "Shiny" && (int)web["Fullness"]! == 40 && (int)web["GymBadges"]! == 3, web.ToJsonString()[..120]);
+        Check("PC→웹: 파티에 대표가 빠짐", web["Party"]!.AsArray().Count == 1 && (int)web["Party"]![0]!["SpeciesId"]! == 19 && (string)web["Party"]![0]!["SpriteForm"]! == "Alola" && web["Party"]![0]!["Level"] == null, web["Party"]!.ToJsonString());
+        Check("PC→웹: 가방", (int)web["Items"]!["monsterball"]! == 4 && (int)web["Items"]!["potion"]! == 2, web["Items"]!.ToJsonString());
+        Check("PC→웹: 웹 전용 값은 그대로", (int)web["SurvivalBestScore"]! == 999 && (string)web["ArenaNickname"]! == "Ash" && (int)web["Settings"]!["FarewellAgeDays"]! == 5 && (bool)web["IsMuted"]! == false, "");
+        Check("PC→웹: 포켓몬이 바뀌면 진화 전 번호/초 초기화", (int)web["EvolvedFromSpeciesId"]! == 0 && (int)web["AgeSeconds"]! == 0, "");
+
+        // 웹 → PC: 대표를 Party[0]에 넣고, PC 전용 값은 바탕에서 지킴
+        var pc = System.Text.Json.Nodes.JsonNode.Parse(WebSaveConverter.ToPc(web.ToJsonString(), """{ "IsMuted": true, "PcOnly": 7 }"""))!;
+        Check("웹→PC: 대표가 Party[0]", pc["Party"]!.AsArray().Count == 2 && (int)pc["Party"]![0]!["SpeciesId"]! == 25 && (string)pc["Party"]![0]!["SpriteFileName"]! == "p0025_Shiny.bin" && (int)pc["Party"]![0]!["Level"]! == 3, pc["Party"]!.ToJsonString());
+        Check("웹→PC: 멤버 모습과 레벨", (string)pc["Party"]![1]!["SpriteFileName"]! == "p0019_Alola.bin" && (int)pc["Party"]![1]!["Level"]! == 5, "");
+        Check("웹→PC: 가방", pc["Inventory"]!.AsArray().Any(i => (string)i!["ItemId"]! == "monsterball" && (int)i["Quantity"]! == 4), pc["Inventory"]!.ToJsonString());
+        Check("웹→PC: PC 전용 값은 그대로", (bool)pc["IsMuted"]! && (int)pc["PcOnly"]! == 7 && (string)pc["SpriteFileName"]! == "p0025_Shiny.bin", "");
+
+        // 알: 파티에 대표를 넣지 않음
+        string eggWeb = """{ "SpeciesId": -1, "SpriteForm": "", "Party": [ { "SpeciesId": 4, "SpriteForm": "", "AgeMinutes": 60 } ], "Items": {} }""";
+        var eggPc = System.Text.Json.Nodes.JsonNode.Parse(WebSaveConverter.ToPc(eggWeb, null))!;
+        Check("웹→PC: 알이면 파티 그대로", eggPc["Party"]!.AsArray().Count == 1 && (int)eggPc["Party"]![0]!["SpeciesId"]! == 4 && (string)eggPc["SpriteFileName"]! == "p0000.bin", eggPc["Party"]!.ToJsonString());
+        var eggBack = System.Text.Json.Nodes.JsonNode.Parse(WebSaveConverter.ToWeb(eggPc.ToJsonString(), eggWeb))!;
+        Check("알 세이브 왕복: 파티 멤버가 빠지지 않음", eggBack["Party"]!.AsArray().Count == 1, eggBack["Party"]!.ToJsonString());
+        Check("진행 없음 판정", WebSaveConverter.HasNoProgress("""{ "SpeciesId": -1, "UnlockedPokemon": [], "Party": [] }""") && !WebSaveConverter.HasNoProgress(eggWeb), "");
+
+        // 실제 PC 상태로 왕복: 다시 불러올 수 있고, 다시 웹으로 바꾸면 같은 결과 (동기화의 "안 바뀜" 판단이 흔들리지 않음)
+        real.Party.Add(new PartyMember { SpeciesId = 19, SpriteFileName = "p0019.bin", AgeMinutes = 120, Level = 3 });
+        string realPc = real.SerializeForCloud();
+        string web1 = WebSaveConverter.ToWeb(realPc, null);
+        string pcBack = WebSaveConverter.ToPc(web1, realPc);
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<PokemonState>(pcBack)!;
+        Check("왕복: PC가 다시 읽음", loaded.SpeciesId == 25 && loaded.AgeMinutes == 600 && loaded.Fullness == 55 && loaded.Bond == 70 && loaded.IsShiny && loaded.Party.Count == real.Party.Count, $"party {loaded.Party.Count}/{real.Party.Count}");
+        string web2 = WebSaveConverter.ToWeb(pcBack, web1);
+        Check("왕복: 웹 세이브가 그대로", web1 == web2, web1.Length + " / " + web2.Length);
+    }
+
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         Loc.Instance.SetLanguage(Loc.Korean);
         PokemonDex.LoadPokemonData(); SkillDex.LoadSkillData();
         Console.WriteLine($"moves {SkillDex.MoveDatabase.Count}, pikachu {PokemonDex.Get(PIKACHU)?.Type1}, sandshrew {PokemonDex.Get(SANDSHREW)?.Type1}, gastly {PokemonDex.Get(GASTLY)?.Type1}/{PokemonDex.Get(GASTLY)?.Type2}");
+        try { CloudTests(); }
+        catch (Exception ex) { Console.WriteLine(ex); fails++; }
+        // --cloud: 클라우드 세이브 변환 테스트만 빠르게 돌립니다.
+        if (args.Contains("--cloud")) { Console.WriteLine(fails == 0 ? "ALL PASS" : $"{fails} FAILED"); return fails; }
         try { Task.Run(Run).GetAwaiter().GetResult(); }
         catch (Exception ex) { Console.WriteLine(ex); fails++; }
         Console.WriteLine(fails == 0 ? "ALL PASS" : $"{fails} FAILED");

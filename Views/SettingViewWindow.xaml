@@ -4,7 +4,7 @@
              xmlns:u="clr-namespace:TamaPoke.Utils"
         xmlns:viewmodels="clr-namespace:TamaPoke.ViewModels"
         xmlns:models="clr-namespace:TamaPoke.Models"
-        Title="{u:T settings.title}" Height="640" Width="400"
+        Title="{u:T settings.title}" Height="760" Width="400"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
 
     <Window.DataContext>
@@ -19,6 +19,8 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <!-- 🌟 포켓몬 수를 위한 새 행 -->
+            <RowDefinition Height="Auto"/>
+            <!-- 클라우드 세이브 -->
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
@@ -81,11 +83,26 @@
 
         </StackPanel>
 
-        <!-- 4. 부화 세대 안내 텍스트 -->
-        <TextBlock Grid.Row="4" Text="{u:T settings.generations}" FontWeight="Bold" Margin="0,0,0,10"/>
+        <!-- 4. 구글 계정 클라우드 세이브 (웹판과 같은 세이브) -->
+        <Border Grid.Row="4" BorderBrush="#BDBDBD" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,15">
+            <StackPanel>
+                <TextBlock Text="{u:T cloud.title}" FontWeight="Bold"/>
+                <TextBlock x:Name="CloudStatusText" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <TextBlock x:Name="CloudErrorText" TextWrapping="Wrap" FontSize="11" Foreground="#D32F2F" Margin="0,2,0,0" Visibility="Collapsed"/>
+                <TextBlock Text="{u:T cloud.hint}" TextWrapping="Wrap" FontSize="11" Foreground="#757575" Margin="0,4,0,0"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button x:Name="CloudSignInButton" Content="{u:T cloud.signIn}" Click="CloudSignIn_Click" Padding="10,3" Margin="0,0,8,0"/>
+                    <Button x:Name="CloudSyncButton" Content="{u:T cloud.syncNow}" Click="CloudSync_Click" Padding="10,3" Margin="0,0,8,0"/>
+                    <Button x:Name="CloudSignOutButton" Content="{u:T cloud.signOut}" Click="CloudSignOut_Click" Padding="10,3"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 5. 부화 세대 안내 텍스트 -->
+        <TextBlock Grid.Row="5" Text="{u:T settings.generations}" FontWeight="Bold" Margin="0,0,0,10"/>
 
         <!-- 5. 세대별 체크박스 목록 -->
-        <ItemsControl Grid.Row="5" ItemsSource="{Binding Generations}" Margin="0,0,0,15">
+        <ItemsControl Grid.Row="6" ItemsSource="{Binding Generations}" Margin="0,0,0,15">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <StackPanel Orientation="Vertical"/>
@@ -101,7 +118,7 @@
         </ItemsControl>
 
         <!-- 6. 하단 버튼 영역 (초기화 및 저장) -->
-        <Grid Grid.Row="6" Margin="0,10,0,0">
+        <Grid Grid.Row="7" Margin="0,10,0,0">
             <!-- 🌟 왼쪽: 빨간색 공장 초기화 버튼 (Click 이벤트로 변경) -->
             <Button Content="{u:T settings.reset}" 
                     Click="FactoryReset_Click" 

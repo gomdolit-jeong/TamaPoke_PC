@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using TamaPoke.ViewModels;
 using TamaPoke.Utils;
+using TamaPoke.Utils.Cloud;
 
 namespace TamaPoke.Views
 {
@@ -13,6 +14,65 @@ namespace TamaPoke.Views
             {
                 vm.RequestClose += () => this.Close();
             }
+
+            // 클라우드 세이브 상태는 창이 열려 있는 동안 바뀔 수 있습니다. (로그인, 동기화 중)
+            if (CloudSync.Instance is { } cloud)
+            {
+                cloud.Changed += RefreshCloud;
+                Closed += (s, e) => cloud.Changed -= RefreshCloud;
+            }
+            RefreshCloud();
+        }
+
+        private void RefreshCloud()
+        {
+            if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(RefreshCloud); return; }
+
+            var cloud = CloudSync.Instance;
+            var status = cloud?.Status ?? CloudStatus.NotConfigured;
+            string lastSync = cloud?.LastSyncLocal?.ToString("MM-dd HH:mm") ?? "-";
+            string text = status switch
+            {
+                CloudStatus.NotConfigured => Loc.T("cloud.status.notConfigured"),
+                CloudStatus.SignedOut => Loc.T("cloud.status.signedOut"),
+                CloudStatus.SigningIn => Loc.T("cloud.status.signingIn"),
+                CloudStatus.Syncing => Loc.T("cloud.status.syncing"),
+                CloudStatus.Saved => Loc.F("cloud.status.saved", lastSync),
+                CloudStatus.Offline => Loc.F("cloud.status.offline", lastSync),
+                CloudStatus.Conflict => Loc.T("cloud.status.conflict"),
+                CloudStatus.NeedsSignIn => Loc.T("cloud.status.needsSignIn"),
+                _ => "",
+            };
+            if (cloud?.IsSignedIn == true && !string.IsNullOrEmpty(cloud.Email)) text = $"{cloud.Email}\n{text}";
+            CloudStatusText.Text = text;
+
+            string? error = status is CloudStatus.Offline or CloudStatus.NeedsSignIn or CloudStatus.SignedOut ? cloud?.LastError : null;
+            CloudErrorText.Text = error ?? "";
+            CloudErrorText.Visibility = string.IsNullOrEmpty(error) ? Visibility.Collapsed : Visibility.Visible;
+
+            bool busy = status is CloudStatus.SigningIn or CloudStatus.Syncing;
+            bool signedIn = cloud?.IsSignedIn == true;
+            bool configured = status != CloudStatus.NotConfigured;
+            CloudSignInButton.Visibility = configured && (!signedIn || status == CloudStatus.NeedsSignIn) ? Visibility.Visible : Visibility.Collapsed;
+            CloudSyncButton.Visibility = signedIn && status != CloudStatus.NeedsSignIn ? Visibility.Visible : Visibility.Collapsed;
+            CloudSignOutButton.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
+            CloudSignInButton.IsEnabled = CloudSyncButton.IsEnabled = CloudSignOutButton.IsEnabled = !busy;
+        }
+
+        private async void CloudSignIn_Click(object sender, RoutedEventArgs e)
+        {
+            if (CloudSync.Instance is { } cloud) await cloud.SignInAsync();
+        }
+
+        private async void CloudSync_Click(object sender, RoutedEventArgs e)
+        {
+            if (CloudSync.Instance is { } cloud) await cloud.SyncAsync(interactive: true);
+        }
+
+        private void CloudSignOut_Click(object sender, RoutedEventArgs e)
+        {
+            var result = System.Windows.MessageBox.Show(Loc.T("cloud.signOut.confirm"), Loc.T("cloud.title"), MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (result == MessageBoxResult.Yes) CloudSync.Instance?.SignOut();
         }
 
         // 🌟 XAML에서 연결한 버튼 클릭 이벤트

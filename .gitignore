@@ -427,3 +427,6 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# 구글 로그인 OAuth 클라이언트 설정 (빌드할 때만 넣음)
+cloud_oauth.json

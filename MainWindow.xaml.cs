@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using TamaPoke.Models;
 using TamaPoke.Views;
 using TamaPoke.Utils; // 🌟 Updater 유틸리티들을 사용하기 위한 네임스페이스
+using TamaPoke.Utils.Cloud;
 
 namespace TamaPoke
 {
@@ -126,8 +127,12 @@ namespace TamaPoke
             }
         }
 
+        private CloudSync? _cloud;
+
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            // 클라우드 세이브가 "이 PC에서 바뀌었는지" 볼 수 있게, 불러오기 처리 전의 세이브 파일을 남겨 둡니다.
+            string? startupSave = PokemonState.ReadSaveFileText();
             MyPet = PokemonState.Load();
             MyPet.TrayNotificationRequested += ShowTrayNotification;
             MyPet.WalkItemFound += OnWalkItemFound;
@@ -141,6 +146,10 @@ namespace TamaPoke
 
             // 화면이 뜬 뒤에 세이브/데이터 이상을 안내합니다.
             Dispatcher.BeginInvoke(ShowStartupWarnings, DispatcherPriority.ApplicationIdle);
+
+            // 구글 계정 클라우드 세이브: 로그인해 두었으면 시작하자마자 서버와 맞춥니다. (인터넷이 없으면 그냥 넘어감)
+            _cloud = new CloudSync(startupSave, () => MyPet!.SerializeForCloud(), RestartApp);
+            Dispatcher.BeginInvoke(async () => await _cloud.SyncAsync(interactive: false), DispatcherPriority.ApplicationIdle);
 
             // 켜 둔 채로 오래 쓰는 앱이라 시작할 때와 그 뒤 주기적으로 새 버전과 새 포켓몬 이미지를 확인합니다.
             _ = CheckForUpdatesInBackgroundAsync();
@@ -247,11 +256,37 @@ namespace TamaPoke
         public void OpenUpdateWindow() => Dispatcher.Invoke(() => ShowDialogOverMain(new UpdateProgressWindow()));
         public void OpenUpdateWindow(bool data, bool skill, bool sprite, bool program = false) => Dispatcher.Invoke(() => ShowDialogOverMain(new UpdateProgressWindow(data, skill, sprite, program)));
 
-        public void ConfirmAndExit()
+        private bool _isExiting;
+
+        public async void ConfirmAndExit()
         {
+            if (_isExiting) return;
             var result = System.Windows.MessageBox.Show(Loc.T("exit.confirm.message"), Loc.T("exit.confirm.title"), MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (result != MessageBoxResult.Yes) return;
+            _isExiting = true;
 
+            // 클라우드에 올릴 세이브와 파일이 같도록, 마지막으로 저장한 뒤에는 더 저장하지 않습니다.
+            if (MyPet != null && _cloud != null && _cloud.IsSignedIn)
+            {
+                MyPet.Save();
+                string? saved = PokemonState.ReadSaveFileText();
+                PokemonState.IsSavingSuspended = true;
+                this.Hide();
+                CloseAllRoamingPets();
+                if (saved != null) await _cloud.UploadOnExitAsync(saved, TimeSpan.FromSeconds(5));
+            }
+
+            _notifyIcon?.Dispose();
+            CloseAllRoamingPets();
+            System.Windows.Application.Current.Shutdown();
+        }
+
+        // 클라우드에서 받은 세이브로 save.json을 바꾼 뒤 다시 시작합니다. (상태를 실행 중에 통째로 바꾸는 것보다 안전함)
+        private void RestartApp()
+        {
+            _isExiting = true;
+            if (Environment.ProcessPath is { } exe)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = AppPaths.BaseDir });
             _notifyIcon?.Dispose();
             CloseAllRoamingPets();
             System.Windows.Application.Current.Shutdown();

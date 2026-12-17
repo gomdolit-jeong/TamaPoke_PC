@@ -46,6 +46,18 @@
     <EmbeddedResource Include="Lang\*.json" LogicalName="Lang.%(Filename).json" />
   </ItemGroup>
 
+  <!-- 구글 로그인(데스크톱 앱 OAuth 클라이언트) 설정. 공개 저장소에 두지 않고(.gitignore), 있을 때만 실행 파일 안에 넣습니다.
+       형식: { "client_id": "...", "client_secret": "..." }  릴리스 빌드에서는 GitHub Actions 비밀값으로 만듭니다. -->
+  <ItemGroup Condition="Exists('cloud_oauth.json')">
+    <None Remove="cloud_oauth.json" />
+    <EmbeddedResource Include="cloud_oauth.json" LogicalName="cloud_oauth.json" />
+  </ItemGroup>
+
+  <!-- 클라우드 로그인 토큰 암호화 (Windows DPAPI) -->
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.0" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Update="Assets\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

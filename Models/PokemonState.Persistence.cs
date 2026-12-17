@@ -60,15 +60,43 @@ namespace TamaPoke.Models
         public static SaveLoadResult LastLoadResult { get; private set; }
         public static string? CorruptSaveFileName { get; private set; }
 
+        // 클라우드 세이브로 세이브 파일을 바꾼 뒤 다시 시작하는 동안, 메모리의 옛 상태가 파일을 덮어쓰지 않게 막습니다.
+        public static bool IsSavingSuspended { get; set; }
+
+        private static readonly JsonSerializerOptions SaveJsonOptions = new() { WriteIndented = true };
+
+        // 저장할 때와 같은 JSON (클라우드 세이브용). 메인 포켓몬의 최신 상태를 Party[0]에 반영한 뒤 만듭니다.
+        public string SerializeForCloud()
+        {
+            SyncMainToLeader();
+            return JsonSerializer.Serialize(this, SaveJsonOptions);
+        }
+
+        // 지금 save.json 내용 (없으면 null). 시작할 때 불러오기 처리 전의 원본을 볼 때 씁니다.
+        public static string? ReadSaveFileText()
+        {
+            try { return File.Exists(SaveFilePath) ? File.ReadAllText(SaveFilePath) : null; }
+            catch (IOException) { return null; }
+        }
+
+        // 클라우드에서 받은 세이브로 save.json을 바꿉니다. 지금 세이브는 save.before-cloud.json으로 남깁니다.
+        public static void ReplaceSaveFile(string json)
+        {
+            IsSavingSuspended = true;
+            if (File.Exists(SaveFilePath)) File.Copy(SaveFilePath, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "save.before-cloud.json"), true);
+            File.WriteAllText(TempFilePath, json);
+            File.Move(TempFilePath, SaveFilePath, true);
+        }
+
         public void Save()
         {
+            if (IsSavingSuspended) return;
             // 저장 직전에 메인 포켓몬의 최신 상태를 Party[0]에 반영합니다.
             SyncMainToLeader();
             try
             {
                 // 임시 파일에 먼저 쓰고 교체합니다. 저장 중 꺼져도 기존 세이브는 깨지지 않고, 직전 세이브는 save.bak.json으로 남습니다.
-                var options = new JsonSerializerOptions { WriteIndented = true };
-                File.WriteAllText(TempFilePath, JsonSerializer.Serialize(this, options));
+                File.WriteAllText(TempFilePath, JsonSerializer.Serialize(this, SaveJsonOptions));
                 if (!File.Exists(SaveFilePath)) File.Move(TempFilePath, SaveFilePath);
                 else
                 {
