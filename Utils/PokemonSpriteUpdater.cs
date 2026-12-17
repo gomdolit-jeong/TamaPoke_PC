@@ -77,44 +77,50 @@ namespace TamaPoke.Utils
                     }
                 }
 
-                progress?.Report(Loc.T("update.sprite.unzipping"));
-
-                if (Directory.Exists(extractPath)) Directory.Delete(extractPath, true);
-                Directory.CreateDirectory(extractPath);
-
-                ZipFile.ExtractToDirectory(tempZipPath, extractPath, true);
-
-                string extractedMasterPath = Path.Combine(extractPath, "SpriteCollab-master");
-                string sourceSpriteFolder = Path.Combine(extractedMasterPath, "sprite");
-                string sourceTrackerPath = Path.Combine(extractedMasterPath, "tracker.json");
-                string targetTrackerPath = Path.Combine(targetResourceDir, "tracker.json");
-
-                if (File.Exists(sourceTrackerPath))
+                // 압축 풀기(파일 20만 개 이상)와 변환은 몇 분 걸립니다. UI 스레드에서 하면 창이 "응답 없음"이 되므로 백그라운드에서 합니다.
+                // (진행 문구는 Progress가 UI 스레드로 넘겨 줍니다)
+                var (convertResult, converted) = await Task.Run(() =>
                 {
-                    File.Copy(sourceTrackerPath, targetTrackerPath, true);
-                }
+                    progress?.Report(Loc.T("update.sprite.unzipping"));
 
-                progress?.Report(Loc.T("update.sprite.scanning"));
-                List<int> missingIds = new List<int>();
+                    if (Directory.Exists(extractPath)) Directory.Delete(extractPath, true);
+                    Directory.CreateDirectory(extractPath);
 
-                for (int i = 1; i <= GameConstants.MAX_POKEMON_ID; i++)
-                {
-                    string folderName = i.ToString("D4");
-                    string checkPath = Path.Combine(sourceSpriteFolder, folderName);
+                    ExtractNeededFiles(tempZipPath, extractPath);
 
-                    if (!Directory.Exists(checkPath))
+                    string extractedMasterPath = Path.Combine(extractPath, "SpriteCollab-master");
+                    string sourceSpriteFolder = Path.Combine(extractedMasterPath, "sprite");
+                    string sourceTrackerPath = Path.Combine(extractedMasterPath, "tracker.json");
+                    string targetTrackerPath = Path.Combine(targetResourceDir, "tracker.json");
+
+                    if (File.Exists(sourceTrackerPath))
                     {
-                        missingIds.Add(i);
+                        File.Copy(sourceTrackerPath, targetTrackerPath, true);
                     }
-                }
 
-                string missingJsonPath = Path.Combine(dataFolderPath, "missing_sprites.json");
-                File.WriteAllText(missingJsonPath, JsonSerializer.Serialize(missingIds, new JsonSerializerOptions { WriteIndented = true }));
+                    progress?.Report(Loc.T("update.sprite.scanning"));
+                    List<int> missingIds = new List<int>();
 
-                progress?.Report(Loc.F("update.sprite.missing", missingIds.Count));
-                progress?.Report(Loc.T("update.sprite.converting"));
+                    for (int i = 1; i <= GameConstants.MAX_POKEMON_ID; i++)
+                    {
+                        string folderName = i.ToString("D4");
+                        string checkPath = Path.Combine(sourceSpriteFolder, folderName);
 
-                string convertResult = SpriteConverter.BatchConvertAll(sourceSpriteFolder, targetResourceDir, targetTrackerPath, out bool converted);
+                        if (!Directory.Exists(checkPath))
+                        {
+                            missingIds.Add(i);
+                        }
+                    }
+
+                    string missingJsonPath = Path.Combine(dataFolderPath, "missing_sprites.json");
+                    File.WriteAllText(missingJsonPath, JsonSerializer.Serialize(missingIds, new JsonSerializerOptions { WriteIndented = true }));
+
+                    progress?.Report(Loc.F("update.sprite.missing", missingIds.Count));
+                    progress?.Report(Loc.T("update.sprite.converting"));
+
+                    string convertResult = SpriteConverter.BatchConvertAll(sourceSpriteFolder, targetResourceDir, targetTrackerPath, out bool converted);
+                    return (convertResult, converted);
+                });
                 BinSpriteReader.ClearCache(); // 새로 만든 bin(재생시간 포함)을 다시 읽도록 캐시 초기화
                 SpriteForms.ResetCache();     // 새로 생긴 포켓몬 이미지를 부화/진화 후보에 반영
                 if (converted) SpriteUpdateChecker.MarkInstalled(latestSha);
@@ -131,10 +137,45 @@ namespace TamaPoke.Utils
             finally
             {
                 progress?.Report(Loc.T("update.sprite.cleanup"));
-                if (File.Exists(tempZipPath)) File.Delete(tempZipPath);
-                if (Directory.Exists(extractPath)) Directory.Delete(extractPath, true);
+                // 풀어 둔 파일 지우기도 오래 걸려서 백그라운드에서 합니다.
+                await Task.Run(() =>
+                {
+                    if (File.Exists(tempZipPath)) File.Delete(tempZipPath);
+                    if (Directory.Exists(extractPath)) Directory.Delete(extractPath, true);
+                });
 
                 progress?.Report(Loc.T("update.sprite.done"));
+            }
+        }
+
+        // 압축(약 23만 개)에서 변환에 쓰는 파일만 풉니다: tracker.json, sprite 아래의 AnimData.xml과 *-Anim.png (약 6만 개)
+        // 초상화, 그림자/오프셋 이미지는 쓰지 않습니다. 파일 개수가 줄어 풀기와 지우기가 빨라집니다.
+        // 폴더는 모두 만듭니다. (없는 포켓몬 목록은 sprite/번호 폴더가 있는지로 판단)
+        private static void ExtractNeededFiles(string zipPath, string extractPath)
+        {
+            string root = Path.GetFullPath(extractPath) + Path.DirectorySeparatorChar;
+            var createdDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            using var archive = ZipFile.OpenRead(zipPath);
+            foreach (var entry in archive.Entries)
+            {
+                // 압축 안의 경로가 풀 폴더 밖을 가리키면 건너뜁니다.
+                string destination = Path.GetFullPath(Path.Combine(extractPath, entry.FullName));
+                if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+
+                string name = entry.FullName.Replace('\\', '/');
+                bool inSprite = name.Contains("/sprite/");
+                bool isDirectory = name.EndsWith('/');
+                string? dir = isDirectory ? destination : Path.GetDirectoryName(destination);
+                if (inSprite && dir != null && createdDirs.Add(dir)) Directory.CreateDirectory(dir);
+                if (isDirectory) continue;
+
+                bool needed = (inSprite && (entry.Name == "AnimData.xml" || entry.Name.EndsWith("-Anim.png", StringComparison.OrdinalIgnoreCase)))
+                    || (entry.Name == "tracker.json" && name.Count(c => c == '/') == 1); // SpriteCollab-master/tracker.json
+                if (!needed) continue;
+
+                if (dir != null && createdDirs.Add(dir)) Directory.CreateDirectory(dir);
+                entry.ExtractToFile(destination, true);
             }
         }
     }
