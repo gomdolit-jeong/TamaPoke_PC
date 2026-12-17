@@ -11,7 +11,7 @@
 ![WPF](https://img.shields.io/badge/UI-WPF-5C2D91?style=flat-square)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](./LICENSE)
 
-🌐 [English](./README.md) · **한국어** · 📘 [사용 설명서](./MANUAL.ko.md)
+🌐 [English](./README.md) · **한국어** · 📘 [사용 설명서](./MANUAL.ko.md) · 🕹️ [웹 버전](https://gomdolit-jeong.github.io/TamaPoke_Web/)
 
 <img src="./ScreenShot/Idle.jpg" width="300"/>&nbsp;&nbsp;<img src="./ScreenShot/battle.jpg" width="300"/>
 
@@ -60,6 +60,8 @@
 4. 처음 실행하면 포켓몬 이미지를 받을지 물어봅니다. **예**를 누르면 업데이트 창이 알아서 받아옵니다. (몇 분 정도 걸려요)
 
 > 진행 상황은 프로그램 폴더의 `save.json`에 자동 저장되고, 직전 세이브는 `save.bak.json`으로 백업됩니다.
+
+> 🕹️ **웹 버전**: 브라우저에서 바로 플레이할 수 있어요 → **[https://gomdolit-jeong.github.io/TamaPoke_Web/](https://gomdolit-jeong.github.io/TamaPoke_Web/)**. **설정 → 클라우드 세이브**에서 같은 구글 계정으로 로그인하면 PC와 웹이 같은 포켓몬을 이어서 키웁니다. 인터넷이 없을 때 PC에서 키우고, 연결되면 자동으로 올라가요.
 
 ---
 

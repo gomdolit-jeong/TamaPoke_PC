@@ -34,7 +34,7 @@ namespace TamaPoke.Converters
             return (parameter as string) switch
             {
                 "Text" => s.Text,
-                "Fx" => s.Fx,
+                "Fx" => s.Fx ?? DependencyProperty.UnsetValue,
                 "Bg" => _brush.ConvertFrom(s.Bg)!,
                 "Fg" => _brush.ConvertFrom(s.Fg)!,
                 "Border" => _brush.ConvertFrom(s.Border)!,

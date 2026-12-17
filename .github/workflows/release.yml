@@ -20,9 +20,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "9.0.x"
 
@@ -85,14 +85,14 @@ jobs:
           Compress-Archive -Path "$out/*" -DestinationPath "TamaPoke_v${{ steps.version.outputs.version }}.zip"
 
       - name: 빌드 결과 보관
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: TamaPoke_v${{ steps.version.outputs.version }}
           path: TamaPoke_v${{ steps.version.outputs.version }}.zip
 
       - name: GitHub 릴리스 만들기
         if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: TamaPoke_v${{ steps.version.outputs.version }}.zip
           generate_release_notes: true

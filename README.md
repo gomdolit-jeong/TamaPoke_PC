@@ -11,7 +11,7 @@ Hatch an egg, raise your Pokémon, take it for walks, battle gyms, and Mega Evol
 ![WPF](https://img.shields.io/badge/UI-WPF-5C2D91?style=flat-square)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](./LICENSE)
 
-🌐 **English** · [한국어](./README.ko.md) · 📘 [Manual](./MANUAL.md)
+🌐 **English** · [한국어](./README.ko.md) · 📘 [Manual](./MANUAL.md) · 🕹️ [Web version](https://gomdolit-jeong.github.io/TamaPoke_Web/)
 
 <img src="./ScreenShot/Idle.jpg" width="300"/>&nbsp;&nbsp;<img src="./ScreenShot/battle.jpg" width="300"/>
 
@@ -60,6 +60,8 @@ Hatch an egg, raise your Pokémon, take it for walks, battle gyms, and Mega Evol
 4. On the first run you'll be asked to download the Pokémon images — click **Yes** and the updater fetches them for you (takes a few minutes).
 
 > Your progress is saved automatically to `save.json` next to the program, with a backup in `save.bak.json`.
+
+> 🕹️ **Web version**: play right in your browser at **[https://gomdolit-jeong.github.io/TamaPoke_Web/](https://gomdolit-jeong.github.io/TamaPoke_Web/)**. Sign in with the same Google account under **Settings → Cloud Save** and your Pokémon syncs between PC and web — raise it offline on PC, and it uploads once you're back online.
 
 ---
 
