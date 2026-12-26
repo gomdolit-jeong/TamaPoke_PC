@@ -138,6 +138,7 @@ namespace TamaPoke.Utils
             string batContent = $@"
 @echo off
 timeout /t 2 /nobreak > nul
+if exist ""_UpdateTemp\Web"" rmdir /s /q ""Web""
 xcopy /s /y /e ""_UpdateTemp\*"" "".\""
 rmdir /s /q ""_UpdateTemp""
 start """" ""{exeName}""

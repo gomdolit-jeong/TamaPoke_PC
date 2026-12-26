@@ -11,7 +11,7 @@ Hatch an egg, raise your Pokémon, take it for walks, battle gyms, and Mega Evol
 ![WPF](https://img.shields.io/badge/UI-WPF-5C2D91?style=flat-square)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](./LICENSE)
 
-🌐 **English** · [한국어](./README.ko.md) · 📘 [Manual](./MANUAL.md) · 🕹️ [Web version](https://gomdolit-jeong.github.io/TamaPoke_Web/)
+🌐 **English** · [한국어](./README.ko.md) · 📘 [Manual](./MANUAL.md) · 🕹️ [Web version](https://tamapoke.gomdolit.com/)
 
 <img src="./ScreenShot/Idle.jpg" width="300"/>&nbsp;&nbsp;<img src="./ScreenShot/battle.jpg" width="300"/>
 
@@ -25,6 +25,7 @@ Hatch an egg, raise your Pokémon, take it for walks, battle gyms, and Mega Evol
 |:---:|:---:|:---:|
 | 🥚 **Raise & Evolve**<br/><sub>Hatch, feed, play, sleep and bathe.<br/>Level up over real time and evolve.</sub> | 🚶 **Desktop Walks**<br/><sub>Your party roams the taskbar<br/>and digs items out of the grass.</sub> | ⚔️ **Battles & Gyms**<br/><sub>Wild battles, status effects, catching,<br/>and 64 gym leaders across 9 regions.</sub> |
 | 💎 **Mega Evolution**<br/><sub>Earn the Mega Ring, collect stone shards,<br/>and Mega Evolve once per battle.</sub> | 📖 **Pokédex**<br/><sub>All 1,025 Pokémon, sorted by region.<br/>Fill it by hatching and catching.</sub> | 🌐 **Korean / English**<br/><sub>Switch languages instantly,<br/>including Pokémon and move names.</sub> |
+| 🔥 **Survival & Defense**<br/><sub>Last 10 minutes among swarms of Pokémon,<br/>or guard the road for 25 waves.</sub> | 🏆 **Arena & Rankings**<br/><sub>Battle other trainers' Pokémon<br/>and climb the weekly ranking.</sub> | ☁️ **Cloud Save**<br/><sub>Pick up where you left off on the web<br/>with Google, and keep playing offline.</sub> |
 
 ---
 
@@ -44,6 +45,10 @@ Hatch an egg, raise your Pokémon, take it for walks, battle gyms, and Mega Evol
 
 <img src="./ScreenShot/walking.jpg" width="600"/>
 
+| Survival | Defense |
+|:---:|:---:|
+| <img src="./ScreenShot/survival.jpg" width="380"/> | <img src="./ScreenShot/defense.jpg" width="380"/> |
+
 | Settings | Updater |
 |:---:|:---:|
 | <img src="./ScreenShot/setting.jpg" width="260"/> | <img src="./ScreenShot/update.jpg" width="260"/> |
@@ -54,14 +59,16 @@ Hatch an egg, raise your Pokémon, take it for walks, battle gyms, and Mega Evol
 
 ## 🚀 Getting Started
 
-1. Install the [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) (Windows 10 / 11).
+1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (Windows 10 / 11; .NET 9 works too if you already have it).
 2. Download the latest `TamaPoke_vX.X.X.X.zip` from [Releases](https://github.com/gomdolit-jeong/TamaPoke_PC/releases/latest) and extract it anywhere.
-3. Run `TamaPoke.exe`.
+3. Run `TamaPoke.exe` and choose **Play as guest** or **Google sign-in** on the start screen. (If you have a Pokémon from an older version, you go straight to it.)
 4. On the first run you'll be asked to download the Pokémon images — click **Yes** and the updater fetches them for you (takes a few minutes).
 
-> Your progress is saved automatically to `save.json` next to the program, with a backup in `save.bak.json`.
+> The game screen is shown with Microsoft [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which Windows 11 and up-to-date Windows 10 already have.
 
-> 🕹️ **Web version**: play right in your browser at **[https://gomdolit-jeong.github.io/TamaPoke_Web/](https://gomdolit-jeong.github.io/TamaPoke_Web/)**. Sign in with the same Google account under **Settings → Cloud Save** and your Pokémon syncs between PC and web — raise it offline on PC, and it uploads once you're back online.
+> Your progress is saved automatically to `web-save.json` next to the program, with a backup in `web-save.bak.json`. The `save.json` of older versions is moved over on the first start and is never deleted.
+
+> 🕹️ **Web version**: play right in your browser at **[https://tamapoke.gomdolit.com/](https://tamapoke.gomdolit.com/)**. Sign in to the same account with **Google sign-in** on the start screen or in the right-click menu, and your Pokémon syncs between PC and web — raise it offline on PC, and it uploads once you're back online.
 
 ---
 
@@ -79,16 +86,21 @@ Drag the Poké Ball with the left mouse button to place it anywhere on your desk
 | 🌙 | **Sleep** — rest to recover *Energy* |
 | 🫧 | **Bath** — keep *Hygiene* up |
 
-### Right-click menu (on your Pokémon)
-📖 Pokédex · 📋 Profile (stats, gyms, medals, wild battles) · 📂 Party · 🎒 Bag · 🍃 Release to the wild
+### Menu (right-click or ☰)
+Opens as a small window next to the Poké Ball. Scroll down with the mouse wheel to see the rest.
+
+⚔️ Battle · 🏆 Arena · 🔥 Survival · 🛡️ Defense · 🏅 Gyms · 📋 Profile (stats, moves, medals) · 📂 Party · 🎒 Bag · 📖 Dex · 🌿 Walk · 🍃 Return to the wild · ⚙️ Settings · Google sign-in · 🌐 Language · ⬇️ Updates
 
 ### Tray menu & shortcuts
 | Menu | Shortcut | Description |
 |---|:---:|---|
-| Show TamaPoke | | Bring the widget back to the front |
+| Show TamaPoke | | Bring the Poké Ball back to the front, or end a walk |
 | Walk mode | `Ctrl` + `W` | Let your party roam the desktop |
-| Settings | `Ctrl` + `O` | Language, notifications, farewell age, walk options, hatch generations |
+| Stay on top of the taskbar | | Keep walkers on top of the taskbar |
+| Settings | `Ctrl` + `O` | Farewell age, walk options, notifications, hatch generations, save backup |
+| User manual | | Open the manual in your browser |
 | Update TamaPoke | `Ctrl` + `U` | Download data / images and check for a new version |
+| Notify me about new versions | | Get a notification when a new version or new images are out |
 | Quit | | Save everything and exit |
 
 <sub>Shortcuts work while the main screen is focused.</sub>
@@ -112,7 +124,7 @@ Drag the Poké Ball with the left mouse button to place it anywhere on your desk
 - Party Pokémon walk around the desktop (or on top of the taskbar) at an adjustable size.
 - Time keeps flowing: stats never drop below a safe floor, so nobody runs away while you're busy. The whole party grows, at ⅓ of the usual speed.
 - Pokémon sometimes dive into the grass and find items such as Potions, Poké Balls — and Mega Stone shards.
-- Pokémon that can Mega Evolve sometimes do so for a few minutes while walking. Count and size settings apply instantly.
+- Pokémon that can Mega Evolve sometimes do so for a few minutes while walking. Set how many go and their size in Settings before you leave.
 </details>
 
 <details>
@@ -135,9 +147,19 @@ Drag the Poké Ball with the left mouse button to place it anywhere on your desk
 </details>
 
 <details>
+<summary><b>🔥 Arena, Survival & Defense</b></summary>
+
+- **Arena**: battle Pokémon registered by other trainers, or computer trainers, for your weekly score (needs an internet connection and a Google sign-in).
+- **Survival**: last 10 minutes as the first stage of a Pokémon you've caught. Attacks are automatic, and each level-up lets you pick a move or an upgrade.
+- **Defense**: place Pokémon beside the road and hold off 25 waves. Three of the same Pokémon merge and evolve.
+- Survival and Defense work offline, and your records go up on the weekly ranking when you're signed in.
+</details>
+
+<details>
 <summary><b>🛡️ Safe saves & data</b></summary>
 
 - Saves are written safely and backed up, and a damaged save is restored automatically from the backup.
+- Sign in with Google to save online too and continue in the web version. If you played in both places, TamaPoke asks which save to use.
 - On startup, missing or damaged data files and sprites are detected, and the updater opens with only the needed items checked.
 </details>
 
@@ -147,6 +169,7 @@ Drag the Poké Ball with the left mouse button to place it anywhere on your desk
 
 - **Language**: C#
 - **Framework**: WPF on .NET 9
+- **Game screen**: the [web version](https://tamapoke.gomdolit.com/)'s screen files (Blazor WebAssembly), bundled and shown with WebView2 inside the round window
 - **Architecture**: MVVM
 - **Data**: JSON (game data from [PokéAPI](https://pokeapi.co/), save files, translations)
 
@@ -168,7 +191,8 @@ This desktop project was reimagined for the desktop environment by referencing t
   * These resources are used strictly for non-commercial purposes under the **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** license.
   * Read the full license: [https://creativecommons.org/licenses/by-nc/4.0/](https://creativecommons.org/licenses/by-nc/4.0/).
 * **Badge Images**: Gym badges are 32×32 pixel art made for this project, based on the official badge designs (The Pokémon Company / Nintendo / Game Freak).
-* **Game Data**: Pokémon names, base stats, evolutions, moves and Mega Evolution data were generated from [PokéAPI](https://pokeapi.co/) ([PokeAPI/api-data](https://github.com/PokeAPI/api-data), BSD-3-Clause).
+* **Game Data**: Pokémon names, base stats, evolutions, moves and Mega Evolution data were generated from [PokéAPI](https://pokeapi.co/) ([PokeAPI/api-data](https://github.com/PokeAPI/api-data), BSD-3-Clause). The ability data used in Survival comes from [PokeAPI/pokeapi](https://github.com/PokeAPI/pokeapi) (BSD-3-Clause).
+* **Survival Moves**: The signature moves in Survival were compiled from [pkmn/randbats](https://github.com/pkmn/randbats). Copyright (c) 2020-2024 pkmn contributors, MIT License (full text in `Web/data/survival_moves.LICENSE.txt`).
 * **Disclaimer**: This is a non-commercial fan project. All copyrights and trademarks related to Pokémon belong to Nintendo, Creatures Inc., and GAME FREAK inc.
 
 ---

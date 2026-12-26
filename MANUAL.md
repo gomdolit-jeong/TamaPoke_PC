@@ -15,8 +15,9 @@ A short guide for new trainers. Feel free to jump to the part you need.
 8. [Mega Evolution](#8-mega-evolution)
 9. [Party and bag](#9-party-and-bag)
 10. [Walk mode](#10-walk-mode)
-11. [Settings and updates](#11-settings-and-updates)
-12. [FAQ](#12-faq)
+11. [Arena, Survival and Defense](#11-arena-survival-and-defense)
+12. [Settings, saves and updates](#12-settings-saves-and-updates)
+13. [FAQ](#13-faq)
 
 ---
 
@@ -29,17 +30,25 @@ A short guide for new trainers. Feel free to jump to the part you need.
 | ① | Name & level | The Pokémon you are raising |
 | ② | Mood | A one-line hint about how it feels |
 | ③ | Weather & time | Day and night follow your real clock |
-| ④ | Pokémon | **Click** to pet it, **right-click** for the menu |
+| ④ | Pokémon | **Click** to pet it. **Right-click** anywhere on the Poké Ball to open the menu next to it |
 | ⑤ | Status bars | Fullness · Energy · Joy · Hygiene |
-| ⑥ | Care buttons | 🍎 Feed · 🎮 Play · 🌙 Sleep · 🫧 Bath |
-| ⑦ | Opacity | Drag along the arc on the rim to fade the widget (top end = fully opaque) |
+| ⑥ | Care buttons | 🍎 Feed · 🎮 Play (mini-games) · 🌙 Sleep · 🫧 Bath |
+| ⑦ | Opacity | Drag along the arc on the rim to fade the Poké Ball (top end = fully opaque) |
 | ⑧ | Sound | Sound effects on/off |
 | ⑨ | Window buttons | 📌 Always on top · − Minimize · X Quit |
+| ⑩ | Menu | Opens the menu next to the Poké Ball (same as right-clicking) |
 
 - Drag the Poké Ball with the left mouse button to move it anywhere.
-- Minimizing sends it to the **tray icon** (bottom-right of the taskbar). Double-click the icon to bring it back.
+- Screens that need more room, such as the Pokédex or a battle, **open as a card**. Close it and you're back to the Poké Ball. Drag the red strip at the top or the title to move a card.
+- Minimizing sends it to the taskbar. Bring it back from the taskbar or by double-clicking the **tray icon** (bottom-right of the taskbar).
 
-**Right-click menu (on your Pokémon)**: 📖 Pokédex · 📋 Profile · 📂 Party · 🎒 Bag · 🍃 Release
+**On the first start**: choose **Play as guest** to keep your save on this PC only, or **Google sign-in** to raise the same Pokémon as in the [web version](https://tamapoke.gomdolit.com/). After that, TamaPoke opens straight to your Pokémon. Pokémon from older versions are moved over automatically.
+
+**Menu** (right-click or ☰): opens as a small window next to the Poké Ball. Scroll down with the mouse wheel to see the rest. Right-click again or click anywhere else to close it.
+
+<img src="./ScreenShot/menu.jpg" width="560"/>
+
+⚔️ Battle · 🏆 Arena · 🔥 Survival · 🛡️ Defense · 🏅 Gyms · 📋 Profile · 📂 Party · 🎒 Bag · 📖 Dex · 🌿 Walk · 🍃 Return to the wild · ⚙️ Settings · Google sign-in · 🌐 Language · ⬇️ Updates
 
 **Tray menu & shortcuts**
 
@@ -47,8 +56,11 @@ A short guide for new trainers. Feel free to jump to the part you need.
 |---|:---:|
 | Show TamaPoke | |
 | Walk mode | `Ctrl` + `W` |
+| Stay on top of the taskbar (on walks) | |
 | Settings | `Ctrl` + `O` |
+| User manual | |
 | Update TamaPoke | `Ctrl` + `U` |
+| Notify me about new versions | |
 | Quit | |
 
 ---
@@ -96,8 +108,10 @@ Press 🎮 to pick one of four mini-games. Playing costs a little Energy and Ful
 |---|---|---|---|
 | **Bounce the ball** | Move your Pokémon with the mouse | 3 misses | Joy, speed training, weight loss |
 | **Catch the fruit** | Move your Pokémon with the mouse | 10 seconds | Fullness, speed training |
-| **Rhythm memory** | Repeat the order of the glowing buttons | first mistake | Bond |
+| **Rhythm memory** | Repeat the order of the glowing buttons | first mistake | Bond, defense training |
 | **Clean up** | Click the dirt spots | 3 spots pile up | Hygiene, Bond |
+
+🎁 The **first play of each game every day** gives you a gift such as a Potion or a Poké Ball. A gift box on the button means you can still get it. (A round with 0 points doesn't count.)
 
 ---
 
@@ -110,7 +124,7 @@ Press 🎮 to pick one of four mini-games. Playing costs a little Energy and Ful
   - If there are several branches, one is picked at random.
 - After the **farewell age** in running time (setting, 3 days by default), `⭐ Say goodbye ⭐` appears.
   - A new egg arrives after the farewell. The better you cared for your Pokémon, the higher the chance the next egg is **shiny**.
-- You can also let it go at any time with **🍃 Release** in the right-click menu.
+- You can also let it go at any time with **🍃 Return to the wild** in the right-click menu (not during a battle or mini-game).
 
 > Pokémon can hatch shiny, with gender differences or as regional forms. Choose which generations hatch in Settings.
 
@@ -118,14 +132,13 @@ Press 🎮 to pick one of four mini-games. Playing costs a little Energy and Ful
 
 ## 5. Profile and medals
 
-Right-click → **📋 Open profile**. Flip through 6 pages.
+Right-click → **📋 Profile**. Scroll down to see everything.
 
-1. **Gyms**: your badges. Click a badge to `Challenge`
-2. **Info**: name, gender, form, care streak, bond, favorite berry
-3. **Battle stats**: Attack, Defense, Speed, and `⚔️ Start a wild battle`
-4. **Moves**: the 4 moves it can use
-5. **Medals**: see below
-6. **Growth**: next level, evolution condition, care mistakes, weight
+- **Info**: gender, form, care streak, bond, favorite berry
+- **Battle stats**: types, and Attack, Defense and Speed training
+- **Moves**: the 4 moves it can use. Click one for its power, accuracy and effects
+- **Growth**: next level, evolution condition, care mistakes, weight
+- **Medals**: see below
 
 | Medal | How to get it |
 |---|---|
@@ -140,7 +153,7 @@ Right-click → **📋 Open profile**. Flip through 6 pages.
 
 ## 6. Battles and catching
 
-Start a wild battle with `⚔️ Start a wild battle` on the profile, or **wait for one to appear** while idle.
+Start a wild battle with right-click → **⚔️ Battle**, or **wait for one to appear** while idle.
 
 ### Actions
 | Button | What it does |
@@ -165,7 +178,7 @@ Start a wild battle with `⚔️ Start a wild battle` on the profile, or **wait 
 - If your party is full, you can choose who to send away.
 
 ### Results
-- **Win**: attack training, more Bond, an offer to learn a new move, sometimes items and Mega Stone shards
+- **Win**: attack training, more Bond, an offer to learn a new move, sometimes items and Mega Stone shards (up to 3 a day)
 - **Lose**: Joy and Energy go down
 
 > 💡 A wild Pokémon that shows up while you're away **runs automatically after 1 minute without input**.
@@ -175,10 +188,12 @@ Start a wild battle with `⚔️ Start a wild battle` on the profile, or **wait 
 
 ## 7. Gyms
 
-- On profile **page 1 (Gyms)**, click a badge and press `Challenge`.
+- Right-click → **🏅 Gyms**, click a badge and press `Challenge`.
 - Challenge **64 leaders**, Kanto to Paldea, **in order**.
 - **First win**: badge + 2 Hyper Potions + 3 Poké Balls (+ 3 Mega Stone shards once you have the Mega Ring)
-- **Rematch**: fight any leader you've beaten again, for smaller rewards.
+- **Rematch**: fight any leader you've beaten again. The **first 3 wins each day** give 1 Hyper Potion + 1 Poké Ball (+ 1 shard once you have the Mega Ring); after that, 1 Potion + 1 Poké Ball.
+
+> Daily limits reset when the date changes. With Cloud Save, rewards you got in the web version count too.
 
 ---
 
@@ -187,16 +202,15 @@ Start a wild battle with `⚔️ Start a wild battle` on the profile, or **wait 
 ### What you need
 1. **Mega Ring**: earned with **8 gym badges**.
 2. **Mega Stone**: made from **10 shards**.
-3. The Pokémon's **Mega sprite** (get it from the updater)
 
 ### Where shards come from
 | Source | Chance |
 |---|---|
-| Wild battle win | 10% |
-| Gym win / rematch | always |
+| Wild battle win | 10% (up to 3 a day) |
+| Gym win / rematch | always (rematches: 3 times a day) |
 | Items found on walks | 30% of finds |
 
-Shards are **most likely to be your lead Pokémon's stone**, then your **party's stones**. See your collection in the bag's **💎 Mega** tab.
+Shards are **most likely to be your lead Pokémon's stone**, then your **party's stones**. See your collection in the **Mega** list at the bottom of the bag.
 
 ### In battle
 - Press **💎 Mega Evolve** to Mega Evolve **without using a turn**, once per battle.
@@ -212,44 +226,83 @@ Shards are **most likely to be your lead Pokémon's stone**, then your **party's
 ## 9. Party and bag
 
 ### Party 📂
-- Up to 6 Pokémon. Right-click → **📂 View party**
-- `Make lead`: raise this Pokémon on the main screen.
-- `Swap`: switch the order of two members.
+- Up to 6 Pokémon. Right-click → **📂 Party**
+- Click a Pokémon and press `Make lead` to raise it on the main screen.
+- If you catch one while the party is full, pick a member to send away and press `Swap`.
 
 ### Bag 🎒
-- **🎒 Bag** tab: Potions, Poké Balls and more. Usable in battle too.
-- **💎 Mega** tab: Mega Ring status and stone/shard counts
+- Right-click → **🎒 Bag** shows how many Potions, Poké Balls and other items you have. Items are used in battle.
+- The **Mega** list at the bottom shows your Mega Ring status and stone/shard counts.
 
 ---
 
 ## 10. Walk mode
 
-Start with `Ctrl` + `W` or **Walk mode** in the tray menu. The widget hides and **your party roams the desktop.**
+Start with `Ctrl` + `W`, right-click → **🌿 Walk**, or **Walk mode** in the tray menu. The Poké Ball hides and **your party roams the desktop.**
 
 - Drag a Pokémon with the mouse to move it.
 - Now and then they **rummage through the grass** for items (up to 5 per walk). You get a summary when they come back.
 - Time still passes, but stats **never drop below 30**. Safe to leave it running!
 - The whole party grows at **⅓ of the normal speed**.
 - **To end**: press `Ctrl` + `W` on a Pokémon, or double-click the tray icon / **Show TamaPoke**
-- You can't start a walk during a battle, mini-game or evolution.
+- You can't start a walk during a battle, mini-game or evolution, or while you only have an egg.
 
-**Desktop Pokémon (1–6)**, **Pokémon size (0.5–5×)** and **Stay on top of the taskbar** apply right away, even mid-walk. Pokémon that are too big are shrunk to fit the screen.
+Set **Pokémon on a walk (1–6)** and **Pokémon size (0.5–5×)** in Settings before you go. Pokémon that are too big are shrunk to fit the screen. **Stay on top of the taskbar** is in the tray menu and applies right away, even mid-walk.
+
+> If you haven't downloaded the Pokémon images yet, a walking field opens inside the window instead of the desktop. Drag to rotate it and use the wheel to zoom.
 
 ---
 
-## 11. Settings and updates
+## 11. Arena, Survival and Defense
+
+The same modes as in the web version. Pick one from the right-click menu. Survival and Defense work **without an internet connection**; the Arena and the rankings need one, plus a **Google sign-in**.
+
+Survival and Defense are played in a wide window. When a run is over, `Back` returns you to the Poké Ball. Pressing the window's `✕` during a run pauses it, and pressing it again gives up.
+
+<img src="./ScreenShot/survival.jpg" width="380"/>&nbsp;&nbsp;<img src="./ScreenShot/defense.jpg" width="380"/>
+
+### Arena 🏆
+- Battle Pokémon registered by other trainers, or the ones of computer trainers. Your opponent is controlled by the computer.
+- Pokémon battle at the level they were raised to (up to Lv.100). The bag and Mega Evolution are disabled, and running away counts as a loss.
+- Your score changes when you win or lose. The weekly score restarts at 1000 every Monday.
+
+### Survival 🔥
+- Pick the first stage of a Pokémon you've caught and survive **10 minutes** among swarms of Pokémon. Everyone uses the same Lv.50 baseline, so your Pokémon's level doesn't matter.
+- Move with `W` `A` `S` `D` or the arrow keys, or press and drag. Attacks are automatic, and `Esc` pauses.
+- Each time you level up, pick a card to grow stronger.
+- You can't start while your lead Pokémon is asleep or low on Energy.
+
+### Defense 🛡️
+- Place Pokémon on the open tiles beside the road and hold off **25 waves**. They are drawn at random from your Pokédex and the starters.
+- Three of the same Pokémon at the same stage merge into one and evolve.
+- There are four difficulties: Easy, Normal, Hard and Very hard.
+
+> Each tier your record reaches (Poké Ball Tier to Master Ball Tier) gives a reward once a week. The full rules are on each mode's own screen.
+
+---
+
+## 12. Settings, saves and updates
 
 ### Settings (`Ctrl` + `O`)
 | Option | What it does |
 |---|---|
-| Language | 한국어 / English (Pokémon and move names too) |
-| Show tray notifications | Balloon tips when hungry, etc. |
 | Farewell (days) | How many days until you can say goodbye |
-| Desktop Pokémon | How many walk (1–6) |
-| Pokémon size | Walk size (0.5–5×) |
-| Stay on top of the taskbar | Keep walkers on the taskbar |
+| Pokémon on a walk | How many go on a walk (1–6) |
+| Pokémon size | Size on walks (0.5–5×) |
+| Notifications | Windows notifications for hunger, wild Pokémon and more while the window is minimized or your Pokémon are on a walk |
 | Hatchable generations | Regions that eggs and wild Pokémon come from |
-| Factory reset | Erase everything and start over |
+| Save backup | Export your save to a file or import one (import works for guests only) |
+| Restore defaults | Reset only the settings |
+| Factory reset | Erase all progress and start over (settings are kept) |
+
+Change the language with **🌐** in the right-click menu; Pokémon and move names change too. **Stay on top of the taskbar** and **Notify me about new versions** are switched on and off in the tray menu.
+
+### Cloud save ☁️
+- **Google sign-in** on the start screen or in the right-click menu opens your web browser. Once signed in, you raise the same Pokémon on your PC and in the web version.
+- Your save is uploaded every 5 minutes, when you go on a walk and when you quit. Right-click → **☁️ Save now** uploads it right away.
+- **You can keep playing offline.** Saves are always written to your PC first and uploaded once you're back online.
+- If you also played on another device in the meantime, TamaPoke asks which save to use. The other one is overwritten.
+- The guest save and the account save are separate.
 
 ### Update TamaPoke (`Ctrl` + `U`)
 1. Pokémon data (names, base stats)
@@ -257,30 +310,36 @@ Start with `Ctrl` + `W` or **Walk mode** in the tray menu. The widget hides and 
 3. Check and download missing sprites
 4. Check for and install the latest TamaPoke
 
-> On first run, if sprites or data are missing, the updater opens with the needed items already checked.
+> On first run, if sprites or data are missing, TamaPoke asks whether to download them and opens the updater with the needed items already checked.
 
 > When a new TamaPoke version is out, a tray notification tells you once. Clicking it opens the updater with the program item checked.
 
-> When the sprite source changes, a tray notification lets you know. The source changes often and the download is large, so this appears at most once a month and only if tray notifications are on. Clicking it opens the updater with sprites checked.
+> When the sprite source changes, a tray notification lets you know. The source changes often and the download is large, so this appears at most once a month and only if **Notify me about new versions** is on. Clicking it opens the updater with sprites checked.
 
 ---
 
-## 12. FAQ
+## 13. FAQ
 
 **Q. My Pokémon is invisible or the screen is empty.**
-A. The sprites aren't downloaded yet. Press `Ctrl` + `U` → **Check and download missing sprites**.
+A. The sprites aren't downloaded yet and there's no internet connection. When you're online, press `Ctrl` + `U` → **Check and download missing sprites**, and your Pokémon will show up offline too.
+
+**Q. Can I play without an internet connection?**
+A. Yes. Once the sprites are downloaded, care, mini-games, battles, gyms, walks, Survival and Defense all work offline. Only the Arena, the rankings and online saves need a connection.
 
 **Q. Where is my save?**
-A. `save.json` in the program folder. The previous save is kept as `save.bak.json`, and a damaged save is restored from it automatically. If it can't be restored, the damaged file is kept as `save.corrupt-<date>.json`. Settings live in `settings.json`.
+A. `web-save.json` in the program folder. The previous save is kept as `web-save.bak.json`, and a damaged save is restored from it automatically. The damaged file is kept as `web-save.corrupt-<date>.json`. Tray menu options live in `settings.json` and your Google sign-in in `cloud.json`. The `save.json` of older versions is read once on the first start to move your Pokémon over, and is never deleted.
 
 **Q. How do I move to a new version?**
-A. Unzip the new version and copy `save.json` and `settings.json` from the old folder. Or use option 4 in the updater to install it automatically.
+A. Option 4 in the updater installs it automatically. To move by hand, unzip the new version and copy `web-save.json` (`save.json` from older versions), `settings.json` and `cloud.json` from the old folder.
+
+**Q. The old screen opens, or it says the game screen can't be opened.**
+A. Something the game screen needs is missing. As the message says, unzip the release files again, or install Microsoft [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 and up-to-date Windows 10 already have WebView2.
 
 **Q. Does time stop when my PC is off?**
 A. Yes. Time only passes **while TamaPoke is running**: levels, the farewell age and stat decay all count running time. If you leave it running while you're away for a long time, put it in **walk mode** so stats stay at 30 or above.
 
 **Q. I don't see the Mega Evolve button.**
-A. You need the Mega Ring (8 badges), that Pokémon's Mega Stone and its Mega sprite. It can be used once per battle.
+A. You need the Mega Ring (8 badges) and that Pokémon's Mega Stone. It can be used once per battle, but not in the Arena.
 
 **Q. It won't evolve.**
-A. Check the evolution condition on the profile's **Growth** page. All stats must be 40 or more, and care mistakes push the level back.
+A. Check the evolution condition under **Growth** on the profile. All stats must be 40 or more, and care mistakes push the level back.

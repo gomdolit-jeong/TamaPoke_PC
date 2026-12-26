@@ -21,6 +21,7 @@ namespace TamaPoke.Utils
     {
         public static Dictionary<int, SkillInfo> MoveDatabase { get; private set; } = new();
         private const int TOXIC_MOVE_ID = 92;
+        private static readonly int[] SelfStatMoves = { 563, 597 }; // 일구기, 아로마미스트
 
         // 🌟 세대별 스킬 트리 딕셔너리
         public static Dictionary<int, Dictionary<string, List<LearnMove>>> PokemonLearnsets { get; private set; } = new();
@@ -70,6 +71,8 @@ namespace TamaPoke.Utils
                         {
                             // 맹독(Toxic, 92번)은 데이터상 일반 독으로 들어오므로 맹독으로 보정합니다.
                             if (move.Id == TOXIC_MOVE_ID && move.Ailment == SkillAilment.Poison) move.Ailment = SkillAilment.BadPoison;
+                            // 같은 편의 능력치를 올리는 기술은 데이터상 상대에게 거는 것으로 들어오므로, 1대1 배틀에 맞게 자신에게 겁니다.
+                            if (SelfStatMoves.Contains(move.Id)) move.StatTarget = StatTarget.User;
                             MoveDatabase[move.Id] = move;
                         }
                     }

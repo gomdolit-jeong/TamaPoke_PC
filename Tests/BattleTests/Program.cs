@@ -236,7 +236,6 @@ static class T
         int Count(Func<bool> f, int n = 24000) { int c = 0; for (int i = 0; i < n; i++) if (f()) c++; return c; }
         double r0 = Count(() => BattleCalculator.RollCrit(new SkillInfo(), rnd)) / 24000.0, r1 = Count(() => BattleCalculator.RollCrit(new SkillInfo { CritRate = 1 }, rnd)) / 24000.0, r6 = Count(() => BattleCalculator.RollCrit(new SkillInfo { CritRate = 6 }, rnd)) / 24000.0;
         Check("급소 확률 (단계0 약 4.2%, 단계1 약 12.5%, 단계6 100%)", Math.Abs(r0 - 1 / 24.0) < 0.006 && Math.Abs(r1 - 0.125) < 0.01 && r6 == 1, $"{r0:P1}, {r1:P1}, {r6:P0}");
-        Check("급소 데미지 1.5배", BattleCalculator.RawDamage(100, 50, 1, 1, 1, true, 100) == 225 && BattleCalculator.RawDamage(100, 50, 1, 1, 1, false, 100) == 150, "150 → 225");
         var counts = new int[7]; var ds = new SkillInfo { MinHits = 2, MaxHits = 5 }; for (int i = 0; i < 20000; i++) counts[BattleCalculator.RollHitCount(ds, rnd)]++;
         Check("연속 횟수 분포 35/35/15/15", counts[1] == 0 && counts[6] == 0 && Math.Abs(counts[2] / 200.0 - 35) < 2 && Math.Abs(counts[3] / 200.0 - 35) < 2 && Math.Abs(counts[4] / 200.0 - 15) < 2 && Math.Abs(counts[5] / 200.0 - 15) < 2, $"2:{counts[2]} 3:{counts[3]} 4:{counts[4]} 5:{counts[5]}");
         Check("고정 2회/단일 기술", BattleCalculator.RollHitCount(SkillDex.GetSkill(24)!, rnd) == 2 && BattleCalculator.RollHitCount(SkillDex.GetSkill(33)!, rnd) == 1, $"두번차기 {SkillDex.GetSkill(24)!.MaxHits}");
@@ -496,7 +495,8 @@ static class T
         Check("모습: 폼 → 파일", WebSaveConverter.FileFromForm(19, "Alola") == "p0019_Alola.bin" && WebSaveConverter.FileFromForm(19, "") == "p0019.bin" && WebSaveConverter.FileFromForm(-1, "Shiny") == "p0000.bin", "");
 
         // PC 세이브에 실제로 있는 이름인지 (이름이 다르면 조용히 안 옮겨지므로)
-        var real = new PokemonState { SpeciesId = 25, AgeMinutes = 600, Fullness = 55, Bond = 70, IsShiny = true };
+        var real = new PokemonState { SpeciesId = 25, AgeMinutes = 600, Fullness = 55, Bond = 70, IsShiny = true, MistakeCooldown = 12 };
+        real.Daily = new DailyRewards { Date = new DateOnly(2026, 12, 26), Counts = { ["gym"] = 2, ["game.Ball"] = 1 } };
         var realNode = System.Text.Json.Nodes.JsonNode.Parse(real.SerializeForCloud())!.AsObject();
         var missing = WebSaveConverter.SharedKeys.Where(k => !realNode.ContainsKey(k)).ToList();
         Check("공유 항목이 모두 PC 세이브에 있음", missing.Count == 0, string.Join(",", missing));
@@ -546,8 +546,161 @@ static class T
         string pcBack = WebSaveConverter.ToPc(web1, realPc);
         var loaded = System.Text.Json.JsonSerializer.Deserialize<PokemonState>(pcBack)!;
         Check("왕복: PC가 다시 읽음", loaded.SpeciesId == 25 && loaded.AgeMinutes == 600 && loaded.Fullness == 55 && loaded.Bond == 70 && loaded.IsShiny && loaded.Party.Count == real.Party.Count, $"party {loaded.Party.Count}/{real.Party.Count}");
+        Check("왕복: 하루 횟수와 케어 실수 대기", loaded.Daily.Date == real.Daily.Date && loaded.Daily.Counts["gym"] == 2 && loaded.Daily.Counts["game.Ball"] == 1 && loaded.MistakeCooldown == 12, "");
         string web2 = WebSaveConverter.ToWeb(pcBack, web1);
         Check("왕복: 웹 세이브가 그대로", web1 == web2, web1.Length + " / " + web2.Length);
+
+        // 하루 보상 횟수: 날짜가 늦은 쪽, 같은 날이면 항목마다 큰 값
+        string Merged(string? pcDaily, string? webDaily)
+        {
+            string With(string? daily) => daily == null ? """{ "SpeciesId": 25 }""" : $$"""{ "SpeciesId": 25, "Daily": {{daily}} }""";
+            return System.Text.Json.Nodes.JsonNode.Parse(WebSaveConverter.ToWeb(With(pcDaily), With(webDaily)))!["Daily"]?.ToJsonString() ?? "없음";
+        }
+        const string WEB_TODAY = """{"Date":"2026-12-26","Counts":{"gym":3,"shard.wild":1}}""";
+        Check("하루 횟수: 같은 날은 큰 값으로 합침", Merged("""{"Date":"2026-12-26","Counts":{"shard.wild":2,"gym":1,"game.Ball":1}}""", WEB_TODAY) == """{"Date":"2026-12-26","Counts":{"gym":3,"shard.wild":2,"game.Ball":1}}""", "");
+        Check("하루 횟수: PC가 어제 것이면 서버 것", Merged("""{"Date":"2026-12-25","Counts":{"gym":1}}""", WEB_TODAY) == WEB_TODAY && Merged("""{"Date":"0001-01-01","Counts":{}}""", WEB_TODAY) == WEB_TODAY, "");
+        Check("하루 횟수: 서버가 어제 것이면 PC 것", Merged(WEB_TODAY, """{"Date":"2026-12-25","Counts":{"gym":2}}""") == WEB_TODAY, "");
+        Check("하루 횟수: 한쪽에만 있으면 그대로", Merged(null, WEB_TODAY) == WEB_TODAY && Merged(WEB_TODAY, null) == WEB_TODAY && Merged(null, null) == "없음", "");
+    }
+
+    // 웹판과 맞춘 규칙 (데미지 공식, 관장, 하루 보상, 미니게임, 놔주기 등)
+    static async Task RuleTests()
+    {
+        object? Get(PokemonState q, string name) => typeof(PokemonState).GetField(name, F)?.GetValue(q) ?? typeof(PokemonState).GetProperty(name, F)?.GetValue(q);
+        void Set(PokemonState q, string name, object? value) => typeof(PokemonState).GetField(name, F)!.SetValue(q, value);
+        object? Call(PokemonState q, string name, params object?[] args) => typeof(PokemonState).GetMethod(name, F)!.Invoke(q, args);
+        int Have(PokemonState q, string item) => q.Inventory.FirstOrDefault(i => i.ItemId == item)?.Quantity ?? 0;
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        PokemonState p;
+
+        // 원작 데미지 공식: (레벨×2÷5+2) × 위력 × 공격 ÷ 방어 ÷ 50 + 2
+        Check("데미지 공식과 급소 1.5배", BattleCalculator.RawDamage(50, 100, 50, 1, 1, 1, false, 100) == 90 && BattleCalculator.RawDamage(50, 100, 50, 1, 1, 1, true, 100) == 135, "90 → 135");
+        Check("레벨이 높으면 데미지가 커짐", BattleCalculator.RawDamage(5, 50, 50, 1, 1, 1, false, 40) < BattleCalculator.RawDamage(50, 50, 50, 1, 1, 1, false, 40), $"{BattleCalculator.RawDamage(5, 50, 50, 1, 1, 1, false, 40)} < {BattleCalculator.RawDamage(50, 50, 50, 1, 1, 1, false, 40)}");
+        Check("효과 없음은 0", BattleCalculator.RawDamage(50, 100, 50, 0, 1, 1, false, 100) == 0, "");
+
+        // 관장: 유전자 31, 문구에 "야생"이 없음
+        p = New(PIKACHU, RATTATA); int wildStat = (int)Call(p, "WildStat", 60)!; string wildName = (string)Get(p, "EnemyBattleName")!;
+        p.IsGymBattle = true; int gymStat = (int)Call(p, "WildStat", 60)!; string gymName = (string)Get(p, "EnemyBattleName")!;
+        Check("관장 능력치는 유전자 31", gymStat == BattleCalculator.Stat(60, BattleCalculator.GYM_GENE, 35) && wildStat == BattleCalculator.Stat(60, BattleCalculator.WILD_GENE, 35) && gymStat > wildStat, $"야생 {wildStat}, 관장 {gymStat}");
+        Check("관장 포켓몬 이름에 '야생'이 없음", wildName == Loc.F("battle.wildName", p.EnemyName) && gymName == p.EnemyName, $"{wildName} / {gymName}");
+
+        // 같은 편을 돕는 기술은 자신에게
+        Check("일구기·아로마미스트는 자신에게", SkillDex.GetSkill(563)!.StatTarget == StatTarget.User && SkillDex.GetSkill(597)!.StatTarget == StatTarget.User, "");
+        p = New(RATTATA, PIKACHU); await PlayerAct(p, Sure(563));
+        Check("일구기: 내 공격이 오르고 상대는 그대로", Stages(p, "_playerStages")[(int)BattleStat.Attack] == 1 && Stages(p, "_enemyStages")[(int)BattleStat.Attack] == 0, "");
+
+        // 하루 보상: 상한, 날짜 바뀜, 시계 되돌리기
+        // 조각은 이미지가 있는 메가스톤만 나오므로 테스트용 빈 파일을 둡니다. 여러 상태가 동시에 저장하지 않게 저장도 멈춥니다.
+        MegaDex.LoadMegaData();
+        var stoneForm = MegaDex.AllForms.First(f => !string.IsNullOrEmpty(f.StoneId));
+        System.IO.Directory.CreateDirectory(AppPaths.SpriteFolder);
+        System.IO.File.WriteAllBytes(AppPaths.SpritePath(stoneForm.SpriteFileName), Array.Empty<byte>());
+        PokemonState.IsSavingSuspended = true;
+        p = new PokemonState { SpeciesId = PIKACHU, AgeMinutes = 600, HasMegaRing = true };
+        var rand = new Random();
+        var shards = Enumerable.Range(0, 5).Select(_ => (string?)Call(p, "GiveDailyShard", "wild", rand)).ToList();
+        Check("놀이 조각은 하루 3개까지", shards.Take(3).All(s => s != null) && shards.Skip(3).All(s => s == null) && p.MegaShards.Values.Sum() == 3, $"조각 {p.MegaShards.Values.Sum()}개");
+        p.Daily = new DailyRewards { Date = today.AddDays(-1), Counts = { ["gym"] = 3, ["shard.wild"] = 3 } };
+        Check("날짜가 바뀌면 다시 받음", p.GymRewardsLeft == 3 && p.Daily.Date == today && p.Daily.Counts.Count == 0, $"{p.Daily.Date}");
+        p.Daily = new DailyRewards { Date = today.AddDays(1), Counts = { ["gym"] = 3 } };
+        Check("시계를 하루 되돌려도 다시 못 받음", p.GymRewardsLeft == 0 && p.Daily.Date == today.AddDays(1), "");
+        p.Daily = new DailyRewards { Date = today.AddDays(30), Counts = { ["gym"] = 2 } };
+        Check("날짜가 크게 앞서 있으면 횟수를 둔 채 오늘로", p.GymRewardsLeft == 1 && p.Daily.Date == today, $"{p.Daily.Date}");
+        var ringless = new PokemonState { SpeciesId = PIKACHU, AgeMinutes = 600 };
+        Check("메가링이 없으면 횟수를 쓰지 않음", Call(ringless, "GiveDailyShard", "wild", rand) == null && ringless.DailyLeft("shard.wild", 3) == 3, "");
+
+        // 체육관 보상: 첫 승은 그대로, 재도전은 하루 3번까지 고급상처약과 조각
+        // 오늘 재도전 보상을 used번 받은 상태에서 이기고, 받은 물건(고급상처약, 상처약, 몬스터볼, 조각)과 배틀 문구를 돌려줍니다.
+        async Task<(int[] Got, int Left, List<string> Messages)> Win(bool rematch, int used)
+        {
+            var q = new PokemonState { SpeciesId = PIKACHU, AgeMinutes = 600, HasMegaRing = true, IsBattleOpen = true, IsGymBattle = true };
+            q.Daily = new DailyRewards { Date = today, Counts = { ["gym"] = used } };
+            Set(q, "_isGymRematch", rematch);
+            int[] Bag() => new[] { Have(q, ItemDex.HyperPotion), Have(q, ItemDex.Potion), Have(q, ItemDex.MonsterBall), q.MegaShards.Values.Sum() };
+            var before = Bag(); var messages = new List<string>();
+            q.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PokemonState.BattleMessage)) messages.Add(q.BattleMessage); };
+            await (Task)Call(q, "ProcessGymBattleRewardsAsync")!;
+            return (Bag().Zip(before, (now, old) => now - old).ToArray(), q.GymRewardsLeft, messages);
+        }
+        string Prize(string potion, int potions, int balls) => Loc.F("battle.gym.prizeItems", ItemDex.Get(potion).Name, potions, ItemDex.Get(ItemDex.MonsterBall).Name, balls);
+        var wins = await Task.WhenAll(Win(false, 3), Win(true, 0), Win(true, 2), Win(true, 3)); // 서로 다른 세이브라 동시에
+        string Got(int i) => $"고급상처약 {wins[i].Got[0]}, 상처약 {wins[i].Got[1]}, 몬스터볼 {wins[i].Got[2]}, 조각 {wins[i].Got[3]}, 남은 횟수 {wins[i].Left}";
+        Check("관장 첫 승: 하루 횟수와 상관없이 고급상처약 2, 몬스터볼 3, 조각 3", wins[0].Got.SequenceEqual(new[] { 2, 0, 3, 3 }) && wins[0].Left == 0 && wins[0].Messages.Contains(Prize(ItemDex.HyperPotion, 2, 3)), Got(0));
+        Check("재도전 첫 번째: 고급상처약 1, 몬스터볼 1, 조각 1", wins[1].Got.SequenceEqual(new[] { 1, 0, 1, 1 }) && wins[1].Left == 2 && wins[1].Messages.Contains(Prize(ItemDex.HyperPotion, 1, 1)), Got(1));
+        Check("재도전 세 번째까지 같은 보상", wins[2].Got.SequenceEqual(new[] { 1, 0, 1, 1 }) && wins[2].Left == 0, Got(2));
+        Check("재도전 네 번째부터는 상처약 1, 몬스터볼 1", wins[3].Got.SequenceEqual(new[] { 0, 1, 1, 0 }) && wins[3].Left == 0 && wins[3].Messages.Contains(Prize(ItemDex.Potion, 1, 1)), Got(3));
+        System.IO.File.Delete(AppPaths.SpritePath(stoneForm.SpriteFileName));
+
+        // 재도전 안내 문구
+        p = new PokemonState { SpeciesId = PIKACHU, AgeMinutes = 600, GymBadges = 1 };
+        p.PromptGymChallenge(0); string rematchNote = p.GymRewardNote;
+        p.PromptGymChallenge(1);
+        Check("도전 확인: 이긴 체육관만 남은 보상 안내", rematchNote == Loc.F("gym.rematch", 3) && !p.IsGymRematchPrompt && p.GymRewardNote == "", rematchNote);
+        p.Daily = new DailyRewards { Date = today, Counts = { ["gym"] = 3 } };
+        p.PromptGymChallenge(0);
+        Check("도전 확인: 다 받았으면 상처약 안내", p.IsGymRematchPrompt && p.GymRewardNote == Loc.T("gym.rematchDone"), p.GymRewardNote);
+
+        // 미니게임: 게임마다 하루 첫 판 선물
+        int Items(PokemonState q) => q.Inventory.Sum(i => i.Quantity);
+        p = new PokemonState { SpeciesId = PIKACHU, AgeMinutes = 600 };
+        int had = Items(p);
+        Call(p, "EndMiniGameRoutine", MiniGame.Ball, 0, 17, 90); int zero = Items(p) - had; bool stillThere = p.HasBallGift;
+        Call(p, "EndMiniGameRoutine", MiniGame.Ball, 3, 17, 90); int one = Items(p) - had; string giftText = p.MoodText;
+        Call(p, "EndMiniGameRoutine", MiniGame.Ball, 9, 17, 90); int same = Items(p) - had;
+        Call(p, "EndMiniGameRoutine", MiniGame.Memo, 1, 17, 90); int other = Items(p) - had;
+        Check("첫 판 선물: 0점은 안 세고, 게임마다 하루 한 번", zero == 0 && stillThere && one == 1 && same == 1 && other == 2, $"{zero}, {one}, {same}, {other}");
+        Check("선물 표시: 받은 게임만 꺼짐", !p.HasBallGift && p.HasCatchGift && !p.HasMemoGift && p.HasCleanGift, "");
+        Check("첫 판 선물 문구", giftText.StartsWith(Loc.F("reward.firstGame", "|").Split('|')[0]), giftText.Replace("\n", " "));
+        var boxes = (ValueTuple<string, int>[])typeof(PokemonState).GetField("PotionBox", F | BindingFlags.Static)!.GetValue(null)!;
+        var pick = typeof(PokemonState).GetMethod("PickItem", F | BindingFlags.Static)!;
+        var drawn = Enumerable.Range(0, 20000).Select(_ => (string)pick.Invoke(null, new object[] { boxes })!).GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count() / 200.0);
+        Check("선물 상자 확률 55/25/15/5", boxes.All(b => Math.Abs(drawn.GetValueOrDefault(b.Item1) - b.Item2) < 2), string.Join(", ", drawn.Select(d => $"{d.Key} {d.Value:0.0}%")));
+
+        // 리듬 메모리: 빠른 입력, 방어 훈련, 그만두기
+        PokemonState Memo(params int[] sequence)
+        {
+            var q = new PokemonState { SpeciesId = PIKACHU, AgeMinutes = 600, Bond = 10 };
+            q.IsMemoGameOpen = true; q.MemoScore = 0;
+            Set(q, "_memoSequence", new List<int>(sequence)); Set(q, "_isMemoShowingSequence", false); Set(q, "_memoInputIndex", 0);
+            return q;
+        }
+        p = Memo(0, 1, 2); foreach (int b in new[] { 0, 1, 2 }) p.SubmitMemoInput(b);
+        await Task.Delay(400);
+        Check("리듬 메모리: 빠르게 눌러도 빠지지 않음", p.MemoScore == 1 && p.IsMemoGameOpen && !p.IsMemoBtn0Lit && !p.IsMemoBtn1Lit && !p.IsMemoBtn2Lit, $"점수 {p.MemoScore}");
+        p = Memo(0, 1, 2); p.SubmitMemoInput(0); await Task.Delay(400); int midScore = p.MemoScore; p.SubmitMemoInput(1); await Task.Delay(400); p.SubmitMemoInput(2); await Task.Delay(400);
+        Check("리듬 메모리: 천천히 눌러도 그대로", midScore == 0 && p.MemoScore == 1 && p.IsMemoGameOpen, $"점수 {p.MemoScore}");
+        p = Memo(0, 1); p.MemoScore = 8; p.SubmitMemoInput(0); p.SubmitMemoInput(3); await Task.Delay(400);
+        Check("리듬 메모리: 틀리면 끝나고 방어 훈련 최대 6", !p.IsMemoGameOpen && p.TrDef == 6 && p.Bond == 31 && !p.HasMemoGift, $"방어 {p.TrDef}, 유대 {p.Bond}");
+        p = Memo(0, 1); p.MemoScore = 2; p.SubmitMemoInput(3); await Task.Delay(400);
+        Check("리듬 메모리: 방어 훈련은 점수만큼", p.TrDef == 2, $"방어 {p.TrDef}");
+        p = Memo(0, 1); p.MemoScore = 8; p.SubmitMemoInput(3); p.IsMemoGameOpen = false; await Task.Delay(400);
+        Check("리듬 메모리: 반짝이는 중 그만두면 보상 없음", p.TrDef == 0 && p.Bond == 10 && p.HasMemoGift, $"방어 {p.TrDef}, 유대 {p.Bond}");
+
+        // 놔주기, 산책, 메뉴 조건
+        p = new PokemonState { SpeciesId = PIKACHU, AgeMinutes = 600, IsSleeping = true };
+        Check("자는 중에도 놔줄 수 있음", p.CanRelease, "");
+        p.IsBattleOpen = true; p.StartRelease();
+        Check("배틀 중에는 놔줄 수 없음", !p.CanRelease && p.Ceremony == 0, ""); p.IsBattleOpen = false;
+        p.IsSwapMode = true;
+        Check("교체를 고르는 중에는 놔주기·산책·미니게임·메뉴가 막힘", !p.CanRelease && !p.CanStartWalk && !p.CanStartActivity && !p.CanOpenPanels, ""); p.IsSwapMode = false;
+        var egg = new PokemonState();
+        bool eggAlone = egg.IsEgg && !egg.CanStartWalk; egg.Party.Add(new PartyMember { SpeciesId = RATTATA });
+        Check("알 혼자는 산책을 못 가고, 파티가 있으면 감", eggAlone && egg.CanStartWalk && !egg.CanRelease, "");
+
+        // 파티에서 불러오기: 응가와 케어 실수 대기는 처음부터, 기술이 없으면 배움
+        p = new PokemonState { SpeciesId = PIKACHU, AgeMinutes = 600, Poops = 3, MistakeCooldown = 20 };
+        p.SyncMainToLeader(); p.Party.Add(new PartyMember { SpeciesId = RATTATA, SpriteFileName = "p0019.bin", AgeMinutes = 1200, Level = 21 });
+        p.IsBattleOpen = true; p.SwapMainWithParty(p.Party[1]); bool blocked = p.SpeciesId == PIKACHU; p.IsBattleOpen = false;
+        p.SwapMainWithParty(p.Party[1]);
+        Check("배틀 중에는 대표를 바꿀 수 없음", blocked, "");
+        Check("대표를 바꾸면 응가 0, 기술이 채워짐", p.SpeciesId == RATTATA && p.Poops == 0 && p.MistakeCooldown == 0 && p.SkillCount > 0, $"기술 {p.SkillCount}개");
+        p.MistakeCooldown = 17;
+        Check("케어 실수 대기 시간이 저장됨", System.Text.Json.JsonSerializer.Deserialize<PokemonState>(p.SerializeForCloud())!.MistakeCooldown == 17, "");
+
+        // 기술을 배운 뒤 안내는 배틀 문구 자리에
+        p = New(RATTATA, PIKACHU); p.SkipSkillLearning();
+        Check("기술 안내가 배틀 문구에 보임", p.BattleMessage == Loc.T("skill.gaveUp"), p.BattleMessage);
+        PokemonState.IsSavingSuspended = false;
     }
 
     [STAThread]
@@ -560,8 +713,14 @@ static class T
         Console.WriteLine($"moves {SkillDex.MoveDatabase.Count}, pikachu {PokemonDex.Get(PIKACHU)?.Type1}, sandshrew {PokemonDex.Get(SANDSHREW)?.Type1}, gastly {PokemonDex.Get(GASTLY)?.Type1}/{PokemonDex.Get(GASTLY)?.Type2}");
         try { CloudTests(); }
         catch (Exception ex) { Console.WriteLine(ex); fails++; }
-        // --cloud: 클라우드 세이브 변환 테스트만 빠르게 돌립니다.
+        try { ScreenTests.Run(Check); }
+        catch (Exception ex) { Console.WriteLine(ex); fails++; }
+        // --cloud: 클라우드 세이브 변환과 게임 화면 연결 테스트만 빠르게 돌립니다.
         if (args.Contains("--cloud")) { Console.WriteLine(fails == 0 ? "ALL PASS" : $"{fails} FAILED"); return fails; }
+        try { Task.Run(RuleTests).GetAwaiter().GetResult(); }
+        catch (Exception ex) { Console.WriteLine(ex); fails++; }
+        // --rules: 웹판과 맞춘 규칙 테스트까지만 돌립니다. (약 20초)
+        if (args.Contains("--rules")) { Console.WriteLine(fails == 0 ? "ALL PASS" : $"{fails} FAILED"); return fails; }
         try { Task.Run(Run).GetAwaiter().GetResult(); }
         catch (Exception ex) { Console.WriteLine(ex); fails++; }
         Console.WriteLine(fails == 0 ? "ALL PASS" : $"{fails} FAILED");

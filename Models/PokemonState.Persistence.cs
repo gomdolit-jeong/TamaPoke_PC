@@ -26,6 +26,8 @@ namespace TamaPoke.Models
 
             MegaShards ??= new Dictionary<string, int>();
             MegaStones ??= new List<string>();
+            Daily ??= new DailyRewards();
+            Daily.Counts ??= new Dictionary<string, int>();
             TryGrantMegaRing(); // 메가링 기능 전에 배지를 모은 세이브
             // 예전 버전에서 메가/거다이맥스 등 배틀 전용 폼으로 태어난 포켓몬은 기본 폼으로 되돌립니다.
             if (SpeciesId > 0 && SpriteForms.IsBattleOnlyForm(_spriteFileName)) RefreshSpriteFileName();

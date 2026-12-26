@@ -63,8 +63,8 @@ namespace TamaPoke.Models
         private int _walkMinutes = 0;
         private int _walkStartLevel = 0;
 
-        // 배틀/미니게임/진화·이별 연출 중에는 산책을 나갈 수 없습니다.
-        [JsonIgnore] public bool CanStartWalk => !IsBattleOpen && !IsAnyMiniGameOpen && !IsCeremony;
+        // 배틀/미니게임/진화·이별 연출/파티 교체 중이거나, 알만 있고 함께 나갈 포켓몬이 없으면 산책을 나갈 수 없습니다.
+        [JsonIgnore] public bool CanStartWalk => !IsBattleOpen && !IsAnyMiniGameOpen && !IsCeremony && !IsSwapMode && (!IsEgg || Party.Count > 0);
         private readonly List<string> _walkFoundItems = new();
 
         public void BeginWalk()

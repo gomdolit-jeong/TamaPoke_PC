@@ -11,12 +11,13 @@ namespace TamaPoke.Utils.Cloud
         // IsMuted(소리)와 설정은 기기마다 따로 둡니다.
         public static readonly IReadOnlyList<string> SharedKeys = new[]
         {
-            "SpeciesId", "Fullness", "Joy", "Energy", "Hygiene", "Weight", "Bond", "Poops", "CareMistakes", "NeglectTicks",
+            "SpeciesId", "Fullness", "Joy", "Energy", "Hygiene", "Weight", "Bond", "Poops", "CareMistakes", "MistakeCooldown", "NeglectTicks",
             "AgeMinutes", "IsSleeping", "BerryKnown", "IsFemale", "IsGenderless", "IsEvolutionPostponed", "IsFarewellPostponed",
             "LastEnd", "IsShiny", "UnlockedPokemon", "Medals", "Streak", "LastPlayedDate", "Ceremony",
             "TrAtk", "TrDef", "TrSpeed", "Genes", "Skills",
             "GymBadges", "HasMegaRing", "MegaShards", "MegaStones",
             "GameHighScore", "CatchHighScore", "MemoHighScore", "CleanHighScore",
+            "Daily", // 하루 보상 횟수. PC → 웹일 때는 덮어쓰지 않고 합칩니다. (MergeDaily)
         };
 
         // 파티 멤버에서 두 판이 같은 값 (모습은 따로 바꿉니다)
@@ -43,12 +44,14 @@ namespace TamaPoke.Utils.Cloud
             int oldSpecies = GetInt(web, "SpeciesId", int.MinValue);
             int oldAge = GetInt(web, "AgeMinutes", int.MinValue);
             string oldForm = web["SpriteForm"]?.GetValue<string>() ?? "";
+            var daily = MergeDaily(web["Daily"] as JsonObject, pc["Daily"] as JsonObject);
 
             foreach (var key in SharedKeys) CopyIfPresent(pc, web, key);
+            if (daily != null) web["Daily"] = daily;
 
             int species = GetInt(web, "SpeciesId", -1);
             string form = FormFromFile(pc["SpriteFileName"]?.GetValue<string>(), species);
-            // PC에 이미지가 없으면 PC는 알 이미지 이름을 저장합니다. 같은 포켓몬이면 웹 쪽 모습을 그대로 둡니다.
+            // 예전 버전은 PC에 이미지가 없으면 알 이미지 이름을 저장했습니다. 같은 포켓몬이면 웹 쪽 모습을 그대로 둡니다.
             // 처음 올리는 포켓몬이면 이로치 여부만이라도 살립니다.
             if (form.Length == 0 && species > 0 && IsEggFile(pc["SpriteFileName"]?.GetValue<string>()))
                 form = species == oldSpecies ? oldForm : (pc["IsShiny"] is JsonValue shiny && shiny.TryGetValue(out bool isShiny) && isShiny ? "Shiny" : "");
@@ -201,6 +204,24 @@ namespace TamaPoke.Utils.Cloud
                 && JsonNode.DeepEquals(member["Genes"], pc["Genes"]);
         }
 
+        // ===== 하루 보상 횟수 =====
+        // 서버에 있던 횟수와 PC의 횟수를 합칩니다. 날짜가 늦은 쪽을 쓰고, 같은 날이면 항목마다 큰 값을 씁니다.
+        // (PC에서 올릴 때 웹에서 오늘 받은 횟수가 지워져, 같은 보상을 또 받는 일이 없게)
+        private static JsonObject? MergeDaily(JsonObject? server, JsonObject? pc)
+        {
+            if (server == null || pc == null) return (server ?? pc)?.DeepClone().AsObject();
+
+            int order = string.CompareOrdinal(GetText(pc, "Date"), GetText(server, "Date")); // "2026-12-26" 모양이라 글자 순서가 날짜 순서와 같음
+            if (order != 0) return (order > 0 ? pc : server).DeepClone().AsObject();
+
+            var merged = server.DeepClone().AsObject();
+            if (pc["Counts"] is not JsonObject mine) return merged;
+            if (merged["Counts"] is not JsonObject counts) { counts = new JsonObject(); merged["Counts"] = counts; }
+            foreach (var key in mine.Select(c => c.Key))
+                counts[key] = Math.Max(GetInt(counts, key, 0), GetInt(mine, key, 0));
+            return merged;
+        }
+
         // ===== 공통 =====
         private static JsonObject? Parse(string json)
         {
@@ -215,5 +236,8 @@ namespace TamaPoke.Utils.Cloud
 
         private static int GetInt(JsonObject obj, string key, int fallback) =>
             obj[key] is JsonValue value && value.TryGetValue(out int result) ? result : fallback;
+
+        private static string GetText(JsonObject obj, string key) =>
+            obj[key] is JsonValue value && value.TryGetValue(out string? text) ? text : "";
     }
 }

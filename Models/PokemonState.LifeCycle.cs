@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Text.Json.Serialization;
 using System.Windows.Threading;
 using TamaPoke.Utils;
 
@@ -9,6 +10,12 @@ namespace TamaPoke.Models
         #region 생애 주기 (Life Cycle)
 
         private string _spriteFileName = "p0000.bin";
+
+        // 세이브에는 이미지가 아직 없어도 원래 모습을 적습니다. (아래 SpriteFileName은 화면용이라, 이미지가 없으면 알을 돌려줍니다)
+        [JsonInclude, JsonPropertyName(nameof(SpriteFileName))]
+        private string SavedSpriteFileName { get => _spriteFileName; set => SpriteFileName = value; }
+
+        [JsonIgnore]
         public string SpriteFileName
         {
             get
@@ -319,7 +326,7 @@ namespace TamaPoke.Models
             _overrideLevel = null;
 
             Fullness = 80; Joy = 80; Energy = 80; Hygiene = 100;
-            Poops = 0; Weight = 0; CareMistakes = 0; _mistakeCooldown = 0; Bond = 0; NeglectTicks = 0;
+            Poops = 0; Weight = 0; CareMistakes = 0; MistakeCooldown = 0; Bond = 0; NeglectTicks = 0;
             IsSleeping = false; IsShiny = false; IsFemale = false; IsGenderless = false; Genes = new PokemonGene(); BerryKnown = false;
             Ceremony = 0; IsEvolutionPostponed = false; IsFarewellPostponed = false;
 
@@ -374,9 +381,14 @@ namespace TamaPoke.Models
             ExecuteCeremonyTimer();
         }
 
+        // 자연으로 놔줄 수 있는 때: 배틀·미니게임·이별 연출·파티 교체 중이 아닐 때 (자는 중에도 됩니다)
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool CanRelease => !IsEgg && !IsCeremony && !IsBattleOpen && !IsAnyMiniGameOpen && !IsSwapMode;
+
         public void StartRelease()
         {
-            if (IsEgg || Ceremony != 0) return;
+            if (!CanRelease) return;
+            IsSleeping = false; // 자는 중이었으면 깨어서 떠남
             ResetPosition();
 
             RemoveLeaderFromParty();
@@ -416,6 +428,7 @@ namespace TamaPoke.Models
             GameHighScore = 0; CatchHighScore = 0; MemoHighScore = 0; CleanHighScore = 0;
             GymBadges = 0;
             HasMegaRing = false; MegaShards.Clear(); MegaStones.Clear();
+            Daily = new DailyRewards();
             IsGymBattle = false;
 
             TrAtk = 0;

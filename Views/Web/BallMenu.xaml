@@ -1,0 +1,93 @@
+﻿<!-- 몬스터볼 옆에 뜨는 작은 메뉴입니다. 다 보이지 않는 줄은 스크롤해서 봅니다. 무엇이 들어가는지는 웹판 메뉴를 보고 pc.js가 알려 줍니다. -->
+<Window x:Class="TamaPoke.Views.Web.BallMenu"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TamaPoke" Width="184" Height="250"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" ShowActivated="False" WindowStartupLocation="Manual"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.Resources>
+        <Style x:Key="RowButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="6" Padding="8,6">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#DCD3B8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="MinWidth" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Border Background="#E8DFC8" CornerRadius="4">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#8A7B66" CornerRadius="4"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#FBF7EA" BorderBrush="#33291F" BorderThickness="2" CornerRadius="10" Padding="4" VerticalAlignment="Top">
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False">
+            <ItemsControl x:Name="Rows" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <Rectangle x:Name="Line" Height="1" Margin="6,4" Fill="#D9D0BD" Visibility="Collapsed"/>
+                            <Button x:Name="Item" Style="{StaticResource RowButton}" IsEnabled="{Binding IsOn}" Click="Item_Click">
+                                <StackPanel x:Name="Label" Orientation="Horizontal">
+                                    <Image x:Name="Icon" Width="18" Height="18" Margin="0,0,8,0" Source="{Binding Picture}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <TextBlock Text="{Binding Text}" Foreground="#33291F" FontSize="13" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="Note" Text="{Binding Note}" Foreground="#6D5F4E" FontSize="12" Margin="6,4" TextAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding HasLine}" Value="True">
+                                <Setter TargetName="Line" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <!-- 그림이 없는 버튼: 놔줄지 물을 때의 예/아니요 -->
+                            <DataTrigger Binding="{Binding Icon}" Value="">
+                                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Label" Property="HorizontalAlignment" Value="Center"/>
+                                <Setter TargetName="Item" Property="Background" Value="#E8DFC8"/>
+                                <Setter TargetName="Item" Property="Margin" Value="0,4,0,0"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Index}" Value="{x:Null}">
+                                <Setter TargetName="Item" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Note" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Border>
+</Window>

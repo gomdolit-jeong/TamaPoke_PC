@@ -427,7 +427,7 @@ namespace TamaPoke.Models
         }
 
         private int _careMistakes = 0;
-        private int _mistakeCooldown = 0; // 케어 실수를 다시 세기까지 남은 분
+        public int MistakeCooldown { get; set; } // 케어 실수를 다시 세기까지 남은 분 (저장해서, 다시 켜자마자 또 세지 않게 함)
         private int _goodTicks = 0;
         public int CareMistakes { get => _careMistakes; set { if (SetProperty(ref _careMistakes, value)) { OnPropertyChanged(nameof(CanEvolveNow)); OnPropertyChanged(nameof(EvolveProgressText)); } } }
 

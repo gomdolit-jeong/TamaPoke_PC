@@ -67,7 +67,7 @@ namespace TamaPoke.Utils
 
             try
             {
-                using (BinaryReader reader = new BinaryReader(File.Open(binFilePath, FileMode.Open, FileAccess.Read)))
+                using (BinaryReader reader = new BinaryReader(File.OpenRead(binFilePath)))
                 {
                     var (totalStrips, isV2) = ReadFileHeader(reader);
                     if (totalStrips <= 0) return null;
@@ -207,7 +207,7 @@ namespace TamaPoke.Utils
 
             try
             {
-                using (BinaryReader reader = new BinaryReader(File.Open(binFilePath, FileMode.Open, FileAccess.Read)))
+                using (BinaryReader reader = new BinaryReader(File.OpenRead(binFilePath)))
                 {
                     var (totalStrips, isV2) = ReadFileHeader(reader);
                     if (totalStrips <= 0) return frames;

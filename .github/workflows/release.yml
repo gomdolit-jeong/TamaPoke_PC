@@ -4,6 +4,7 @@
 # 주의 1: 태그 버전은 TamaPoke.csproj의 FileVersion과 같아야 합니다. (version.json과 앱 자동 업데이트 주소가 이 값으로 만들어집니다)
 # 주의 2: Data/*.json(포켓몬·기술 데이터)은 git에 없으므로 직전 릴리스 zip에서 꺼내 그대로 넣습니다.
 #         데이터를 새로 갱신해서 배포하려면 로컬에서 만든 zip으로 릴리스 파일을 직접 교체해야 합니다.
+# 주의 3: 게임 화면(Web 폴더)은 web-version.txt에 적힌 웹판 커밋으로 만듭니다. 그 커밋이 GitHub에 올라가 있어야 합니다.
 name: Release
 
 on:
@@ -64,6 +65,14 @@ jobs:
           } else {
             Write-Host "::warning::CLOUD_OAUTH_JSON 비밀값이 없어 클라우드 세이브 없이 빌드합니다."
           }
+
+      - name: 게임 화면 파일 만들기 (웹판)
+        shell: pwsh
+        run: |
+          # 웹판 소스가 PC판과 함께 컴파일되지 않도록 저장소 밖에 받습니다.
+          git clone --quiet https://github.com/gomdolit-jeong/TamaPoke_Web.git "$env:RUNNER_TEMP/TamaPoke_Web"
+          if ($LASTEXITCODE -ne 0) { Write-Error "웹판 저장소를 받지 못했습니다."; exit 1 }
+          ./Tools/update-web.ps1 -Source "$env:RUNNER_TEMP/TamaPoke_Web" -Pinned
 
       - name: 빌드
         run: dotnet build TamaPoke.csproj -c Release

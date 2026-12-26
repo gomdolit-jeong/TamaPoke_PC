@@ -1,0 +1,29 @@
+﻿<!-- 게임 화면 창: 웹판과 같은 화면(Web 폴더)을 띄웁니다. 웹 화면(WebView2)은 PageHost 안에 코드로 넣습니다. -->
+<Window x:Class="TamaPoke.Views.Web.GameWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:u="clr-namespace:TamaPoke.Utils"
+        Title="TamaPoke" Width="292" Height="292"
+        WindowStyle="None" ResizeMode="CanMinimize" WindowStartupLocation="Manual"
+        Background="#1F2438" Icon="/Assets/Resource/monsterball.ico">
+    <Window.Resources>
+        <Style x:Key="BarButton" TargetType="Button">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+        <!-- 넓은 화면(시작 화면, 서바이벌, 디펜스)에서만 보이는 제목 줄 -->
+        <Border x:Name="TopBar" DockPanel.Dock="Top" Height="28" Background="#B71C1C" Visibility="Collapsed" MouseLeftButtonDown="TopBar_MouseDown">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource BarButton}" Content="—" Click="MinimizeButton_Click"/>
+                <Button Style="{StaticResource BarButton}" Content="✕" Click="CloseButton_Click"/>
+            </StackPanel>
+        </Border>
+        <Grid x:Name="PageHost">
+            <TextBlock x:Name="LoadingText" Text="{u:T game.loading}" Foreground="White" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -68,7 +68,7 @@ namespace TamaPoke.Models
             if (turns <= 0 || hp <= 0) return;
 
             int maxHp = targetIsPlayer ? PlayerMaxHp : EnemyMaxHp;
-            string who = targetIsPlayer ? PlayerBattleName : Loc.F("battle.wildName", EnemyName);
+            string who = targetIsPlayer ? PlayerBattleName : EnemyBattleName;
             string moveName = (targetIsPlayer ? _playerTrapSkill : _enemyTrapSkill)?.Name ?? "";
             int damage = Math.Max(1, maxHp / TRAP_DAMAGE_DIVISOR);
 
@@ -97,7 +97,7 @@ namespace TamaPoke.Models
 
             if (targetIsPlayer) { PlayerAilment = SkillAilment.None; _playerAilmentTurns = 0; }
             else { EnemyAilment = SkillAilment.None; _enemyAilmentTurns = 0; }
-            BattleMessage = Loc.F("battle.uproarWake", targetIsPlayer ? PlayerBattleName : Loc.F("battle.wildName", EnemyName));
+            BattleMessage = Loc.F("battle.uproarWake", targetIsPlayer ? PlayerBattleName : EnemyBattleName);
             await Task.Delay(1000);
         }
         private readonly MoveLock _playerLock = new(), _enemyLock = new();
@@ -308,7 +308,7 @@ namespace TamaPoke.Models
                 int turns = rand.Next(4, 6);
                 if (userIsPlayer) { _enemyTrapTurns = turns; _enemyTrapSkill = skill; }
                 else { _playerTrapTurns = turns; _playerTrapSkill = skill; }
-                BattleMessage = Loc.F("battle.trapStart", userIsPlayer ? Loc.F("battle.wildName", EnemyName) : PlayerBattleName, skill.Name);
+                BattleMessage = Loc.F("battle.trapStart", userIsPlayer ? EnemyBattleName : PlayerBattleName, skill.Name);
                 await Task.Delay(1000);
             }
 
@@ -329,7 +329,7 @@ namespace TamaPoke.Models
 
             int hp = userIsPlayer ? PlayerHp : EnemyHp;
             int maxHp = userIsPlayer ? PlayerMaxHp : EnemyMaxHp;
-            string who = userIsPlayer ? PlayerBattleName : Loc.F("battle.wildName", EnemyName);
+            string who = userIsPlayer ? PlayerBattleName : EnemyBattleName;
             int amount = Math.Max(1, dealt * Math.Abs(skill.Drain) / 100);
 
             if (skill.Drain > 0)
@@ -403,7 +403,7 @@ namespace TamaPoke.Models
             if (targetIsPlayer ? PlayerHp <= 0 : EnemyHp <= 0) return; // 쓰러진 쪽은 변하지 않음
 
             int[] stages = targetIsPlayer ? _playerStages : _enemyStages;
-            string who = targetIsPlayer ? PlayerBattleName : Loc.F("battle.wildName", EnemyName);
+            string who = targetIsPlayer ? PlayerBattleName : EnemyBattleName;
 
             // 원시의힘처럼 여러 능력치가 한꺼번에 오르면 한 문장으로 묶어서 보여줍니다.
             var results = skill.StatChanges!.Select(c =>

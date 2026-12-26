@@ -11,7 +11,7 @@
 ![WPF](https://img.shields.io/badge/UI-WPF-5C2D91?style=flat-square)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](./LICENSE)
 
-🌐 [English](./README.md) · **한국어** · 📘 [사용 설명서](./MANUAL.ko.md) · 🕹️ [웹 버전](https://gomdolit-jeong.github.io/TamaPoke_Web/)
+🌐 [English](./README.md) · **한국어** · 📘 [사용 설명서](./MANUAL.ko.md) · 🕹️ [웹 버전](https://tamapoke.gomdolit.com/)
 
 <img src="./ScreenShot/Idle.jpg" width="300"/>&nbsp;&nbsp;<img src="./ScreenShot/battle.jpg" width="300"/>
 
@@ -24,7 +24,8 @@
 | | | |
 |:---:|:---:|:---:|
 | 🥚 **육성과 진화**<br/><sub>부화, 밥 주기, 놀아주기, 재우기, 씻기.<br/>실제 시간에 따라 성장하고 진화합니다.</sub> | 🚶 **바탕화면 산책**<br/><sub>파티가 작업표시줄 위를 돌아다니며<br/>풀숲을 뒤져 아이템을 찾아옵니다.</sub> | ⚔️ **배틀과 체육관**<br/><sub>야생 배틀, 상태이상, 포획,<br/>그리고 9개 지방의 체육관 관장 64명.</sub> |
-| 💎 **메가진화**<br/><sub>메가링을 얻고 메가스톤 조각을 모아<br/>배틀마다 한 번 메가진화!</sub> | 📖 **포켓몬 도감**<br/><sub>1,025마리 전체를 지방별로 정리.<br/>부화와 포획으로 채워 나가요.</sub> | 🌐 **한국어 / 영어**<br/><sub>포켓몬·기술 이름까지<br/>설정에서 바로 바뀝니다.</sub> |
+| 💎 **메가진화**<br/><sub>메가링을 얻고 메가스톤 조각을 모아<br/>배틀마다 한 번 메가진화!</sub> | 📖 **포켓몬 도감**<br/><sub>1,025마리 전체를 지방별로 정리.<br/>부화와 포획으로 채워 나가요.</sub> | 🌐 **한국어 / 영어**<br/><sub>포켓몬·기술 이름까지<br/>우클릭 메뉴에서 바로 바뀝니다.</sub> |
+| 🔥 **서바이벌과 디펜스**<br/><sub>몰려오는 포켓몬 사이에서 10분 버티기,<br/>길을 지키는 25웨이브 디펜스.</sub> | 🏆 **대전과 순위**<br/><sub>다른 트레이너의 포켓몬과 겨루고<br/>주간 순위에 도전해요.</sub> | ☁️ **클라우드 세이브**<br/><sub>구글 계정으로 웹 버전과 이어서.<br/>인터넷이 없어도 키울 수 있어요.</sub> |
 
 ---
 
@@ -44,6 +45,10 @@
 
 <img src="./ScreenShot/walking.jpg" width="600"/>
 
+| 서바이벌 | 디펜스 |
+|:---:|:---:|
+| <img src="./ScreenShot/survival.jpg" width="380"/> | <img src="./ScreenShot/defense.jpg" width="380"/> |
+
 | 게임 설정 | 통합 업데이트 |
 |:---:|:---:|
 | <img src="./ScreenShot/setting.jpg" width="260"/> | <img src="./ScreenShot/update.jpg" width="260"/> |
@@ -54,14 +59,16 @@
 
 ## 🚀 시작하기
 
-1. [.NET 9 데스크톱 런타임](https://dotnet.microsoft.com/download/dotnet/9.0)을 설치합니다. (Windows 10 / 11)
+1. [.NET 10 데스크톱 런타임](https://dotnet.microsoft.com/download/dotnet/10.0)을 설치합니다. (Windows 10 / 11, .NET 9가 이미 있으면 그대로 써도 됩니다)
 2. [Releases](https://github.com/gomdolit-jeong/TamaPoke_PC/releases/latest)에서 최신 `TamaPoke_vX.X.X.X.zip`을 받아 원하는 곳에 압축을 풉니다.
-3. `TamaPoke.exe`를 실행합니다.
+3. `TamaPoke.exe`를 실행하고, 시작 화면에서 **게스트로 시작** 또는 **구글 로그인**을 고릅니다. (예전 버전에서 키우던 포켓몬이 있으면 바로 이어집니다)
 4. 처음 실행하면 포켓몬 이미지를 받을지 물어봅니다. **예**를 누르면 업데이트 창이 알아서 받아옵니다. (몇 분 정도 걸려요)
 
-> 진행 상황은 프로그램 폴더의 `save.json`에 자동 저장되고, 직전 세이브는 `save.bak.json`으로 백업됩니다.
+> 게임 화면은 마이크로소프트 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)로 보여 줍니다. 윈도우 11과 업데이트한 윈도우 10에는 이미 들어 있어요.
 
-> 🕹️ **웹 버전**: 브라우저에서 바로 플레이할 수 있어요 → **[https://gomdolit-jeong.github.io/TamaPoke_Web/](https://gomdolit-jeong.github.io/TamaPoke_Web/)**. **설정 → 클라우드 세이브**에서 같은 구글 계정으로 로그인하면 PC와 웹이 같은 포켓몬을 이어서 키웁니다. 인터넷이 없을 때 PC에서 키우고, 연결되면 자동으로 올라가요.
+> 진행 상황은 프로그램 폴더의 `web-save.json`에 자동 저장되고, 직전 세이브는 `web-save.bak.json`으로 백업됩니다. 예전 버전의 `save.json`은 처음 켤 때 옮겨 오고, 지우지 않아요.
+
+> 🕹️ **웹 버전**: 브라우저에서 바로 플레이할 수 있어요 → **[https://tamapoke.gomdolit.com/](https://tamapoke.gomdolit.com/)**. 시작 화면이나 우클릭 메뉴의 **구글 로그인**으로 같은 계정에 로그인하면 PC와 웹이 같은 포켓몬을 이어서 키웁니다. 인터넷이 없을 때 PC에서 키우고, 연결되면 자동으로 올라가요.
 
 ---
 
@@ -79,16 +86,21 @@
 | 🌙 | **재우기** — 푹 재워서 *기력*을 회복해요 |
 | 🫧 | **씻기기** — 목욕으로 *청결도*를 유지해요 |
 
-### 우클릭 메뉴 (포켓몬 위에서)
-📖 포켓몬 도감 · 📋 상세 프로필 (능력치, 체육관, 메달, 야생 배틀) · 📂 파티 · 🎒 가방 · 🍃 자연으로 놔주기
+### 메뉴 (우클릭 또는 ☰)
+몬스터볼 옆에 작은 창으로 뜨고, 마우스 휠로 내리면 나머지가 보여요.
+
+⚔️ 배틀 · 🏆 대전 · 🔥 서바이벌 · 🛡️ 디펜스 · 🏅 체육관 · 📋 프로필 (능력치, 기술, 메달) · 📂 파티 · 🎒 가방 · 📖 도감 · 🌿 산책 · 🍃 자연으로 돌려보내기 · ⚙️ 설정 · 구글 로그인 · 🌐 언어 · ⬇️ 업데이트
 
 ### 트레이 메뉴와 단축키
 | 메뉴 | 단축키 | 설명 |
 |---|:---:|---|
-| 다마포케 화면에 띄우기 | | 숨겨진 위젯을 다시 앞으로 불러와요 |
+| 다마포케 화면에 띄우기 | | 몬스터볼을 다시 앞으로 불러와요. 산책 중이면 산책을 끝내요 |
 | 산책 모드 | `Ctrl` + `W` | 파티 포켓몬들이 바탕화면을 돌아다녀요 |
-| 게임 설정 | `Ctrl` + `O` | 언어, 알림, 이별 기준일, 산책 옵션, 부화 세대 선택 |
+| 작업표시줄 위에서만 놀기 | | 산책하는 곳을 작업표시줄 위로 제한해요 |
+| 게임 설정 | `Ctrl` + `O` | 이별 기준일, 산책 옵션, 알림, 부화 세대, 세이브 백업 |
+| 사용 설명서 | | 인터넷 브라우저로 설명서를 열어요 |
 | 다마포케 통합 업데이트 | `Ctrl` + `U` | 데이터·이미지 받기와 새 버전 확인 |
+| 새 버전 알림 받기 | | 새 버전이나 새 이미지가 나오면 알려 줘요 |
 | 완전히 종료하기 | | 모든 진행 상황을 저장하고 종료해요 |
 
 <sub>단축키는 메인 화면이 선택되어 있을 때 동작합니다.</sub>
@@ -112,7 +124,7 @@
 - 파티 포켓몬들이 바탕화면(또는 작업표시줄 위)을 돌아다닙니다. 크기는 설정에서 조절할 수 있어요.
 - 산책 중에도 시간은 흐르지만, 상태가 일정 아래로는 떨어지지 않아 자리를 비워도 가출하지 않습니다. 파티 전체가 평소의 ⅓ 속도로 함께 성장해요.
 - 가끔 풀숲에 뛰어들어 상처약, 몬스터볼, 메가스톤 조각 같은 아이템을 찾아옵니다.
-- 메가진화할 수 있는 포켓몬은 산책 중에 가끔 몇 분 동안 메가진화해요. 마릿수와 크기 설정은 바로 반영됩니다.
+- 메가진화할 수 있는 포켓몬은 산책 중에 가끔 몇 분 동안 메가진화해요. 마릿수와 크기는 산책을 나가기 전에 설정에서 정합니다.
 </details>
 
 <details>
@@ -135,9 +147,19 @@
 </details>
 
 <details>
+<summary><b>🔥 대전, 서바이벌, 디펜스</b></summary>
+
+- **대전**: 다른 트레이너가 등록한 포켓몬이나 컴퓨터 트레이너와 겨루고 주간 점수를 올립니다. (인터넷과 구글 로그인 필요)
+- **서바이벌**: 잡은 포켓몬의 진화 전 모습으로 10분 동안 버팁니다. 공격은 자동이고, 레벨이 오르면 기술과 강화를 골라요.
+- **디펜스**: 길 옆에 포켓몬을 놓아 25웨이브를 막습니다. 같은 포켓몬 3마리를 모으면 합쳐서 진화해요.
+- 서바이벌과 디펜스는 인터넷 없이도 할 수 있고, 로그인하면 기록이 주간 순위에 올라갑니다.
+</details>
+
+<details>
 <summary><b>🛡️ 안전한 저장과 데이터 관리</b></summary>
 
 - 세이브는 안전하게 저장되고 백업되며, 파일이 손상되면 백업에서 자동으로 복구합니다.
+- 구글 계정으로 로그인하면 서버에도 저장되어 웹 버전과 이어집니다. 두 곳에서 따로 키웠으면 어느 쪽을 쓸지 물어봐요.
 - 시작할 때 데이터 파일이나 포켓몬 이미지가 없거나 손상되었는지 확인하고, 필요한 항목만 체크된 업데이트 창을 열어 줍니다.
 </details>
 
@@ -147,6 +169,7 @@
 
 - **Language**: C#
 - **Framework**: WPF (.NET 9)
+- **게임 화면**: [웹 버전](https://tamapoke.gomdolit.com/)(Blazor WebAssembly)의 화면 파일을 함께 넣고, 동그란 창 안의 WebView2로 표시
 - **Architecture**: MVVM 패턴
 - **Data**: JSON ([PokéAPI](https://pokeapi.co/) 기반 게임 데이터, 세이브 파일, 번역 파일)
 
@@ -168,7 +191,8 @@
   * 해당 리소스는 **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** 라이선스에 따라 비상업적 목적으로만 사용되었습니다.
   * 라이선스 전문 확인: [https://creativecommons.org/licenses/by-nc/4.0/](https://creativecommons.org/licenses/by-nc/4.0/)
 * **Badge Images**: 체육관 배지는 공식 배지 디자인(The Pokémon Company / Nintendo / Game Freak)을 바탕으로 이 프로젝트용으로 만든 32×32 도트 그림입니다.
-* **Game Data**: 포켓몬 이름, 종족값, 진화, 기술, 메가진화 데이터는 [PokéAPI](https://pokeapi.co/) ([PokeAPI/api-data](https://github.com/PokeAPI/api-data), BSD-3-Clause)를 바탕으로 만들었습니다.
+* **Game Data**: 포켓몬 이름, 종족값, 진화, 기술, 메가진화 데이터는 [PokéAPI](https://pokeapi.co/) ([PokeAPI/api-data](https://github.com/PokeAPI/api-data), BSD-3-Clause)를 바탕으로 만들었습니다. 서바이벌에 쓰는 특성 데이터는 [PokeAPI/pokeapi](https://github.com/PokeAPI/pokeapi)(BSD-3-Clause)를 정리한 것입니다.
+* **Survival Moves**: 서바이벌의 대표 기술은 [pkmn/randbats](https://github.com/pkmn/randbats)를 정리했습니다. Copyright (c) 2020-2024 pkmn contributors, MIT License (전문은 `Web/data/survival_moves.LICENSE.txt`)
 * **Disclaimer**: 이 프로젝트는 비상업적 팬 프로젝트(Fan Project)이며, 포켓몬스터(Pokémon)와 관련된 모든 저작권 및 상표권은 Nintendo, Creatures Inc., GAME FREAK inc. 에 귀속되어 있습니다.
 
 ---

@@ -19,13 +19,14 @@ namespace TamaPoke.Utils.Cloud
 
     // 구글 로그인(데스크톱 앱용 루프백 + PKCE), Firebase 인증, Firestore saves/{uid} 읽기/쓰기를 REST로 합니다.
     // 웹판(js/cloud.js)과 같은 Firebase 프로젝트와 문서를 씁니다. 자세한 근거는 docs/research.md
-    public static class CloudApi
+    public static partial class CloudApi
     {
         // 웹판 js/cloud.js와 같은 공개 식별값입니다. 접근은 Firestore 규칙(본인 문서만)으로 막습니다.
         private const string FIREBASE_API_KEY = "AIzaSyBd08Nlr2P9gHR6hCDdxGLLwfSV0J21uKM";
         private const string PROJECT_ID = "tamapoke-b6130";
 
-        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+        // 시험에서는 가짜 서버로 바꿉니다.
+        public static HttpClient Http { get; set; } = new() { Timeout = TimeSpan.FromSeconds(20) };
 
         // 구글 "데스크톱 앱" OAuth 클라이언트. 공개 저장소에 두지 않고 빌드할 때 Assets/cloud_oauth.json을 넣습니다.
         private sealed record OAuthClient(string ClientId, string ClientSecret);

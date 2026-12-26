@@ -64,6 +64,10 @@
                         <Run Text="{Binding GymChallengePrompt, Mode=OneWay}"/>
                     </TextBlock>
 
+                    <!-- 이미 이긴 체육관: 오늘 남은 재도전 보상 -->
+                    <TextBlock Text="{Binding GymRewardNote}" FontSize="10" Foreground="#6D5F4E" TextWrapping="Wrap" TextAlignment="Center" Margin="0,-4,0,12"
+                               Visibility="{Binding IsGymRematchPrompt, Converter={StaticResource BoolToVis}}"/>
+
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <Button Content="{u:T profile.challenge}" Width="80" Height="28" Margin="4,0" Style="{StaticResource PixelTextButton}" Background="#E53935" FontWeight="Bold" FontSize="11" Click="ConfirmGym_Click" Cursor="Hand"/>
                         <Button Content="{u:T common.cancel}" Width="60" Height="28" Margin="4,0" Style="{StaticResource PixelTextButton}" Background="#757575" FontWeight="Bold" FontSize="11" Click="CancelGym_Click" Cursor="Hand"/>

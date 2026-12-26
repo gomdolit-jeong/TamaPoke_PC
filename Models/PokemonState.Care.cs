@@ -10,7 +10,7 @@ namespace TamaPoke.Models
         private bool _isFeedMenuOpen = false;
         [JsonIgnore] public bool IsFeedMenuOpen { get => _isFeedMenuOpen; set => SetProperty(ref _isFeedMenuOpen, value); }
         private bool _isPlayMenuOpen = false;
-        [JsonIgnore] public bool IsPlayMenuOpen { get => _isPlayMenuOpen; set => SetProperty(ref _isPlayMenuOpen, value); }
+        [JsonIgnore] public bool IsPlayMenuOpen { get => _isPlayMenuOpen; set { if (SetProperty(ref _isPlayMenuOpen, value) && value) RefreshGameGifts(); } }
 
         private string _currentFoodIcon = "🍎";
         [JsonIgnore] public string CurrentFoodIcon { get => _currentFoodIcon; set { if (SetProperty(ref _currentFoodIcon, value)) OnPropertyChanged(nameof(CurrentFoodImage)); } }
@@ -144,11 +144,11 @@ namespace TamaPoke.Models
         // 실수 1회마다 진화가 1레벨 늦어지고 유대감이 1 줄어듭니다. 퍼펙트 바디 메달은 실수 0회일 때만. (원작과 동일)
         private void CheckCareMistake()
         {
-            if (_mistakeCooldown > 0) _mistakeCooldown--;
-            if (LowestStat > CARE_MISTAKE_THRESHOLD || _mistakeCooldown > 0) return;
+            if (MistakeCooldown > 0) MistakeCooldown--;
+            if (LowestStat > CARE_MISTAKE_THRESHOLD || MistakeCooldown > 0) return;
 
             CareMistakes++;
-            _mistakeCooldown = CARE_MISTAKE_COOLDOWN_MINUTES;
+            MistakeCooldown = CARE_MISTAKE_COOLDOWN_MINUTES;
             if (Bond > 1) Bond--;
         }
 

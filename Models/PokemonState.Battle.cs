@@ -8,8 +8,8 @@ namespace TamaPoke.Models
     public partial class PokemonState
     {
         #region 실전 전투 능력치 계산 (Combat Stats)
-        // 적(야생/관장) 포켓몬의 능력치: 유전자 15 고정
-        private int WildStat(int? baseStat) => BattleCalculator.Stat(baseStat ?? 50, BattleCalculator.WILD_GENE, EnemyLevel);
+        // 적 포켓몬의 능력치: 야생은 유전자 15, 관장은 31 고정
+        private int WildStat(int? baseStat) => BattleCalculator.Stat(baseStat ?? 50, IsGymBattle ? BattleCalculator.GYM_GENE : BattleCalculator.WILD_GENE, EnemyLevel);
 
         // 배틀 중 내 포켓몬의 종족값/타입: 메가진화 중이면 메가 폼 값
         private PokemonInfo? MyBaseInfo => ActiveMegaForm?.ToPokemonInfo() ?? PokemonDex.Get(SpeciesId);
@@ -123,6 +123,7 @@ namespace TamaPoke.Models
         [JsonIgnore] public int EnemySpeciesId { get => _enemySpeciesId; set { if (SetProperty(ref _enemySpeciesId, value)) OnPropertyChanged(nameof(EnemyName)); } }
 
         [JsonIgnore] public string EnemyName => PokemonDex.GetName(EnemySpeciesId);
+        private string EnemyBattleName => IsGymBattle ? EnemyName : Loc.F("battle.wildName", EnemyName); // 배틀 문구에 쓰는 이름 (야생만 "야생 ○○")
 
         private int _enemyLevel = 1;
         [JsonIgnore] public int EnemyLevel { get => _enemyLevel; set => SetProperty(ref _enemyLevel, value); }
@@ -281,7 +282,7 @@ namespace TamaPoke.Models
                     double typeMult = BattleCalculator.TypeMultiplier(m.Type, myInfo);
                     double stabMult = BattleCalculator.StabMultiplier(m.Type, enemyInfo);
                     int enemyAtk = WildStat(m.Category == SkillCategory.Special ? enemyInfo?.BaseSpA : enemyInfo?.BaseAtk);
-                    int DamageAt(int power) => BattleCalculator.RawDamage(enemyAtk, m.Category == SkillCategory.Special ? CombatSpDef : CombatDef, typeMult, stabMult, BattleCalculator.BurnMultiplier(m.Category, EnemyAilment), crit: false, power);
+                    int DamageAt(int power) => BattleCalculator.RawDamage(EnemyLevel, enemyAtk, m.Category == SkillCategory.Special ? CombatSpDef : CombatDef, typeMult, stabMult, BattleCalculator.BurnMultiplier(m.Category, EnemyAilment), crit: false, power);
 
                     score = DamageAt(BattleCalculator.ExpectedPower(m));
                     if (DamageAt(BattleCalculator.SurePower(m)) >= PlayerHp) score += 1000;
@@ -364,7 +365,7 @@ namespace TamaPoke.Models
         // autoEncounter: 대기 중 저절로 시작된 배틀 (1분 동안 조작이 없으면 자동 도망)
         public async void StartWildBattle(bool autoEncounter = false)
         {
-            if (IsEgg || IsSleeping || Ceremony != 0 || IsAnyMiniGameOpen || IsBattleOpen) return;
+            if (IsEgg || IsSleeping || Ceremony != 0 || IsAnyMiniGameOpen || IsBattleOpen || IsSwapMode) return;
             BeginBattleSession();
 
             IsProfileOpen = false; _isCounterReady = false;
@@ -402,7 +403,7 @@ namespace TamaPoke.Models
             IsBattleOpen = true; IsPlayerTurn = false;
             BattleMessage = Loc.F(IsEnemyShiny ? "battle.appear.shiny" : "battle.appear", EnemyName);
 
-            if (Settings.UseTrayNotifications) TrayNotificationRequested?.Invoke(Loc.T("notify.wild.title"), "⚔️");
+            if (autoEncounter && Settings.UseTrayNotifications) TrayNotificationRequested?.Invoke(Loc.T("notify.wild.title"), "⚔️");
 
             await Task.Delay(1500);
             BattleMessage = Loc.T("battle.choose");
@@ -566,7 +567,7 @@ namespace TamaPoke.Models
                 {
                     _isCounterReady = false;
                     ClearMoveLock(userIsPlayer: true);
-                    BattleMessage = Loc.F("battle.noEffectOn", Loc.F("battle.wildName", EnemyName));
+                    BattleMessage = Loc.F("battle.noEffectOn", EnemyBattleName);
                     await Task.Delay(1500);
                     return;
                 }
@@ -584,7 +585,7 @@ namespace TamaPoke.Models
                     if (IsGymBattle) enemyCombatDef *= BattleCalculator.GYM_BONUS;
                     enemyCombatDef *= DefenseStage(_enemyStages, special ? BattleStat.SpDefense : BattleStat.Defense, crit);
 
-                    int damage = BattleCalculator.RawDamage((int)myCombatAtk, (int)enemyCombatDef, typeMultiplier, stabMultiplier, BattleCalculator.BurnMultiplier(playerSkill.Category, PlayerAilment), crit, PowerOf(playerSkill, userIsPlayer: true));
+                    int damage = BattleCalculator.RawDamage(Level, (int)myCombatAtk, (int)enemyCombatDef, typeMultiplier, stabMultiplier, BattleCalculator.BurnMultiplier(playerSkill.Category, PlayerAilment), crit, PowerOf(playerSkill, userIsPlayer: true));
                     if (counter) damage *= 2;
                     damage = Math.Max(1, damage);
 
@@ -675,7 +676,7 @@ namespace TamaPoke.Models
         // isStatusMove: 위력 0인 변화 기술이면 실패/무효 메시지도 보여줍니다.
         private async Task<bool> TryInflictAilmentAsync(SkillInfo skill, bool targetIsEnemy, bool isStatusMove)
         {
-            string targetName = targetIsEnemy ? Loc.F("battle.wildName", EnemyName) : Name;
+            string targetName = targetIsEnemy ? EnemyBattleName : Name;
 
             if ((targetIsEnemy ? EnemyHp : PlayerHp) <= 0) return false; // 쓰러진 쪽에는 걸리지 않음
 
@@ -754,7 +755,7 @@ namespace TamaPoke.Models
         {
             if (!IsBattleOpen || PlayerHp <= 0 || EnemyHp <= 0 || IsBattleResolved) return;
 
-            string enemyName = Loc.F("battle.wildName", EnemyName);
+            string enemyName = EnemyBattleName;
             if (await RestIfRechargingAsync(userIsPlayer: false, enemyName)) return;
 
             var myInfo = MyBattleInfo;
@@ -764,7 +765,7 @@ namespace TamaPoke.Models
             {
                 if (_enemyAilmentTurns > 0) _enemyAilmentTurns--;
 
-                bool canAct = AilmentHelper.CanActThisTurn(EnemyAilment, ref _enemyAilmentTurns, Loc.F("battle.wildName", EnemyName), out string statusMsg, out bool cured);
+                bool canAct = AilmentHelper.CanActThisTurn(EnemyAilment, ref _enemyAilmentTurns, EnemyBattleName, out string statusMsg, out bool cured);
                 if (cured) EnemyAilment = SkillAilment.None;
                 if (!string.IsNullOrEmpty(statusMsg))
                 {
@@ -840,7 +841,7 @@ namespace TamaPoke.Models
                     enemyCombatAtk *= AttackStage(_enemyStages, special ? BattleStat.SpAttack : BattleStat.Attack, crit);
                     double myCombatDef = (special ? CombatSpDef : CombatDef) * DefenseStage(_playerStages, special ? BattleStat.SpDefense : BattleStat.Defense, crit);
 
-                    int enemyDamage = Math.Max(1, BattleCalculator.RawDamage((int)enemyCombatAtk, (int)myCombatDef, typeMultiplier, stabMultiplier, BattleCalculator.BurnMultiplier(enemySkill.Category, EnemyAilment), crit, PowerOf(enemySkill, userIsPlayer: false)));
+                    int enemyDamage = Math.Max(1, BattleCalculator.RawDamage(EnemyLevel, (int)enemyCombatAtk, (int)myCombatDef, typeMultiplier, stabMultiplier, BattleCalculator.BurnMultiplier(enemySkill.Category, EnemyAilment), crit, PowerOf(enemySkill, userIsPlayer: false)));
 
                     // 공격 모션 → 이펙트 → 체력 감소 순서 (연속 공격은 타격마다)
                     _enemyTempActionTimer = 15; UpdateEnemyAnimation(attackAnim);
@@ -882,7 +883,7 @@ namespace TamaPoke.Models
                 if (tickDamage > 0)
                 {
                     EnemyHp = Math.Max(0, EnemyHp - tickDamage);
-                    BattleMessage = Loc.F("battle.ailment.tick", Loc.F("battle.wildName", EnemyName), ailmentMsg, tickDamage);
+                    BattleMessage = Loc.F("battle.ailment.tick", EnemyBattleName, ailmentMsg, tickDamage);
                     await Task.Delay(1500);
                 }
             }
@@ -1007,13 +1008,17 @@ namespace TamaPoke.Models
             BattleMessage = Loc.T("battle.gym.prize");
             await Task.Delay(2000);
 
-            AddItem(ItemDex.HyperPotion, _isGymRematch ? GYM_REMATCH_PRIZE_POTIONS : GYM_PRIZE_POTIONS);
-            AddItem(ItemDex.MonsterBall, _isGymRematch ? GYM_REMATCH_PRIZE_BALLS : GYM_PRIZE_BALLS);
+            // 이미 이긴 관장은 하루 DAILY_GYM_REMATCHES번까지만 고급상처약과 조각을 주고, 그 뒤로는 상처약을 줍니다.
+            bool isFullPrize = !_isGymRematch || TakeDaily(GYM, DAILY_GYM_REMATCHES);
+            string potion = isFullPrize ? ItemDex.HyperPotion : ItemDex.Potion;
+            int potions = _isGymRematch ? GYM_REMATCH_PRIZE_POTIONS : GYM_PRIZE_POTIONS, balls = _isGymRematch ? GYM_REMATCH_PRIZE_BALLS : GYM_PRIZE_BALLS;
+            AddItem(potion, potions);
+            AddItem(ItemDex.MonsterBall, balls);
 
-            BattleMessage = Loc.F("battle.gym.prizeItems", ItemDex.Get(ItemDex.HyperPotion).Name, ItemDex.Get(ItemDex.MonsterBall).Name);
+            BattleMessage = Loc.F("battle.gym.prizeItems", ItemDex.Get(potion).Name, potions, ItemDex.Get(ItemDex.MonsterBall).Name, balls);
             await Task.Delay(2500);
 
-            string? shardMessage = GiveMegaShards(_isGymRematch ? GYM_REMATCH_SHARDS : GYM_SHARDS, new Random());
+            string? shardMessage = isFullPrize ? GiveMegaShards(_isGymRematch ? GYM_REMATCH_SHARDS : GYM_SHARDS, new Random()) : null;
             if (shardMessage != null)
             {
                 BattleMessage = shardMessage;
@@ -1060,7 +1065,7 @@ namespace TamaPoke.Models
                     TrSpeed = 0,
                     Weight = new Random().Next(10, 31), // 야생에서 막 온 포켓몬: 바로 퍼펙트 바디를 받지 않도록
                     Skills = (int[])EnemySkills.Clone(),
-                    Genes = new PokemonGene(),
+                    Genes = new PokemonGene { HpGene = 0, AtkGene = 0, DefGene = 0, SpeGene = 0 }, // 웹판과 같게 (서버 순위표는 31까지만 받음)
                     SpriteFileName = _enemySpriteFileName
                 };
 
@@ -1144,7 +1149,7 @@ namespace TamaPoke.Models
 
             if (rand.Next(100) < WILD_SHARD_CHANCE)
             {
-                string? shardMessage = GiveMegaShards(1, rand);
+                string? shardMessage = GiveDailyShard(WILD, rand);
                 if (shardMessage != null)
                 {
                     BattleMessage = shardMessage;
@@ -1171,17 +1176,22 @@ namespace TamaPoke.Models
         [JsonIgnore] public GymLeaderInfo? SelectedGymLeader { get => _selectedGymLeader; set { if (SetProperty(ref _selectedGymLeader, value)) OnPropertyChanged(nameof(GymChallengePrompt)); } }
         [JsonIgnore] public string GymChallengePrompt => Loc.F("gym.challenge.prompt", SelectedGymLeader?.GymName);
 
+        // 이미 이긴 체육관이면 오늘 남은 재도전 보상 횟수를 알려 줍니다. (처음 도전하는 체육관이면 빈 글)
+        [JsonIgnore] public bool IsGymRematchPrompt => SelectedGymLeader != null && _selectedGymIndex < GymBadges;
+        [JsonIgnore] public string GymRewardNote => !IsGymRematchPrompt ? "" : GymRewardsLeft > 0 ? Loc.F("gym.rematch", GymRewardsLeft) : Loc.T("gym.rematchDone");
+
         private int _selectedGymIndex;
         private bool _isGymRematch; // 이미 배지를 받은 체육관에 다시 도전 중
         public void PromptGymChallenge(int gymIndex)
         {
-            if (IsEgg || IsSleeping || Ceremony != 0 || IsAnyMiniGameOpen || IsBattleOpen) return;
+            if (IsEgg || IsSleeping || Ceremony != 0 || IsAnyMiniGameOpen || IsBattleOpen || IsSwapMode) return;
 
             var leader = GymManager.GetLeader(gymIndex);
             if (leader == null || gymIndex > GymBadges) return;
 
             _selectedGymIndex = gymIndex;
             SelectedGymLeader = leader;
+            OnPropertyChanged(nameof(IsGymRematchPrompt)); OnPropertyChanged(nameof(GymRewardNote));
             IsGymConfirmOpen = true;
         }
 
@@ -1190,7 +1200,7 @@ namespace TamaPoke.Models
 
         public async void StartSpecificGymBattle(int gymIndex)
         {
-            if (IsEgg || IsSleeping || Ceremony != 0 || IsAnyMiniGameOpen || IsBattleOpen) return;
+            if (IsEgg || IsSleeping || Ceremony != 0 || IsAnyMiniGameOpen || IsBattleOpen || IsSwapMode) return;
 
             var leader = GymManager.GetLeader(gymIndex);
             if (leader == null || gymIndex > GymBadges) return;
@@ -1215,6 +1225,7 @@ namespace TamaPoke.Models
 
             EnemySpeciesId = leader.PokemonSpeciesId;
             _enemySpriteFileName = SpriteForms.BaseFileName(EnemySpeciesId); // 관장 포켓몬은 기본 모습
+            IsEnemyShiny = false; // 바로 전에 만난 야생이 이로치였어도 표시가 남지 않게
             EnemyLevel = leader.Level;
             PlayerMaxHp = CombatMaxHp; PlayerHp = PlayerMaxHp;
 

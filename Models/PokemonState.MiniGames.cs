@@ -18,7 +18,7 @@ namespace TamaPoke.Models
 
         // 🌟 [리팩토링 핵심 2] 모든 미니게임의 진입 불가 조건을 단 하나로 통일했습니다!
         [JsonIgnore]
-        public bool CanStartActivity => !(IsEgg || IsSleeping || IsCeremony || IsAnyMiniGameOpen || IsProfileOpen || IsBattleOpen);
+        public bool CanStartActivity => !(IsEgg || IsSleeping || IsCeremony || IsAnyMiniGameOpen || IsProfileOpen || IsBattleOpen || IsSwapMode);
 
 
         private bool _isBallGameOpen = false;
@@ -83,8 +83,11 @@ namespace TamaPoke.Models
         private bool _isMemoBtn1Lit; [JsonIgnore] public bool IsMemoBtn1Lit { get => _isMemoBtn1Lit; set { _isMemoBtn1Lit = value; OnPropertyChanged(); } }
         private bool _isMemoBtn2Lit; [JsonIgnore] public bool IsMemoBtn2Lit { get => _isMemoBtn2Lit; set { _isMemoBtn2Lit = value; OnPropertyChanged(); } }
         private bool _isMemoBtn3Lit; [JsonIgnore] public bool IsMemoBtn3Lit { get => _isMemoBtn3Lit; set { _isMemoBtn3Lit = value; OnPropertyChanged(); } }
+        private const int MEMO_MAX_TRAINING = 6; // 리듬 메모리 한 판에 오르는 방어 훈련치 (점수만큼, 최대)
         private List<int> _memoSequence = new List<int>();
         private int _memoInputIndex = 0;
+        private int _memoPendingInput = -1; // 눌러서 반짝이는 중이고 아직 판정하지 않은 칸 (없으면 -1)
+        private int _memoInputSerial;       // 누를 때마다 바뀌는 번호 (먼저 누른 칸의 대기가 나중에 누른 칸을 판정하지 않게)
         private bool _isMemoShowingSequence = false;
 
         // --- 4. Clean Game ---
@@ -101,9 +104,15 @@ namespace TamaPoke.Models
 
         #region 미니게임 세부 로직 (Mini Game Details)
 
+        private const int GAME_GIFT_MESSAGE_SECONDS = 6; // 게임 화면이 2초 뒤에 닫히므로, 대기 화면에서 4초쯤 보이게
+
         // 🌟 [리팩토링 핵심 3] 미니게임 종료 시 반복되던 애니메이션 초기화 로직을 하나로 통합했습니다!
-        private void EndMiniGameRoutine(int actionId = 17, int timer = 90)
+        private void EndMiniGameRoutine(MiniGame game, int score, int actionId = 17, int timer = 90)
         {
+            // 게임마다 하루 첫 판은 상자를 하나 줍니다. (한 번도 못 맞힌 판은 세지 않음)
+            if (score > 0 && TakeDaily($"game.{game}", 1))
+                _ = ShowEventMessageAsync(Loc.F("reward.firstGame", OpenBoxes(1, PotionBox)), GAME_GIFT_MESSAGE_SECONDS);
+
             ResetPosition();
             PlayTempAction(actionId, timer);
             OnPropertyChanged(nameof(IsPlaying));
@@ -176,7 +185,7 @@ namespace TamaPoke.Models
             Joy = Clamp100(Joy + 5 + (GameScore > 15 ? 30 : GameScore * 2)); Energy = Math.Max(Energy - (10 + GameScore / 2), 5); Fullness = Math.Max(Fullness - 5, 5);
             int burn = Weight - GameScore * 2; Weight = Math.Max(burn, 0); Bond = Clamp100(Bond + 2);
 
-            EndMiniGameRoutine(17, 90); // 🌟 5줄이 1줄로 단축!
+            EndMiniGameRoutine(MiniGame.Ball, GameScore, 17, 90); // 🌟 5줄이 1줄로 단축!
         }
 
         // --- 2. Catch Game ---
@@ -200,14 +209,14 @@ namespace TamaPoke.Models
         {
             IsCatchGameOpen = false; if (CatchScore > CatchHighScore) CatchHighScore = CatchScore; TrSpeed = Math.Min(100, TrSpeed + CatchScore / 5); Fullness = Clamp100(Fullness + 10 + CatchScore); Energy = Math.Max(Energy - 10, 5);
 
-            EndMiniGameRoutine(17, 90); // 🌟 통합 초기화 로직 적용
+            EndMiniGameRoutine(MiniGame.Catch, CatchScore, 17, 90); // 🌟 통합 초기화 로직 적용
         }
 
         // --- 3. Memo Game ---
         public async void StartMemoGame()
         {
             if (!CanStartActivity) return; // 🌟 통일된 조건문 적용
-            IsPlayMenuOpen = false; IsMemoGameOpen = true; MemoScore = 0; _memoSequence.Clear(); _memoSequence.Add(new Random().Next(4)); TargetPosX = 0; PosX = 0; FlipX = 1; MemoStatusText = Loc.T("memo.start"); CheckStateAndAnimate(); await Task.Delay(2000); await PlayMemoSequence();
+            IsPlayMenuOpen = false; IsMemoGameOpen = true; MemoScore = 0; _memoSequence.Clear(); _memoSequence.Add(new Random().Next(4)); _isMemoShowingSequence = true; _memoInputIndex = 0; _memoPendingInput = -1; TargetPosX = 0; PosX = 0; FlipX = 1; MemoStatusText = Loc.T("memo.start"); CheckStateAndAnimate(); await Task.Delay(2000); await PlayMemoSequence();
         }
         private async Task PlayMemoSequence()
         {
@@ -218,15 +227,41 @@ namespace TamaPoke.Models
         private void SetMemoBtnState(int index, bool isLit) { if (index == 0) IsMemoBtn0Lit = isLit; else if (index == 1) IsMemoBtn1Lit = isLit; else if (index == 2) IsMemoBtn2Lit = isLit; else if (index == 3) IsMemoBtn3Lit = isLit; }
         public async void SubmitMemoInput(int btnIndex)
         {
-            if (_isMemoShowingSequence || !IsMemoGameOpen) return; _isMemoShowingSequence = true; SetMemoBtnState(btnIndex, true); await Task.Delay(200); SetMemoBtnState(btnIndex, false);
-            if (_memoSequence[_memoInputIndex] == btnIndex) { _memoInputIndex++; if (_memoInputIndex >= _memoSequence.Count) { MemoScore++; _memoSequence.Add(new Random().Next(4)); MemoStatusText = Loc.T("memo.correct"); await Task.Delay(1000); await PlayMemoSequence(); } else { _isMemoShowingSequence = false; } }
-            else { EndMemoGame(); }
+            if (!IsMemoGameOpen) return;
+            // 앞에 누른 칸이 아직 반짝이는 중이면 바로 판정하고 다음 칸을 받습니다. (빠르게 눌러도 빠지지 않게)
+            if (_memoPendingInput >= 0) ResolveMemoInput();
+            if (_isMemoShowingSequence || !IsMemoGameOpen) return;
+
+            PlaySound(SoundManager.N_TAP);
+            _memoPendingInput = btnIndex;
+            int serial = ++_memoInputSerial;
+            SetMemoBtnState(btnIndex, true);
+            await Task.Delay(200);
+            if (serial == _memoInputSerial && _memoPendingInput >= 0) ResolveMemoInput();
+        }
+
+        private async void ResolveMemoInput()
+        {
+            int btnIndex = _memoPendingInput;
+            _memoPendingInput = -1;
+            SetMemoBtnState(btnIndex, false);
+            if (!IsMemoGameOpen) return; // 반짝이는 동안 그만뒀으면 판정하지 않음
+
+            if (_memoSequence[_memoInputIndex] != btnIndex) { EndMemoGame(); return; }
+            if (++_memoInputIndex < _memoSequence.Count) return;
+
+            _isMemoShowingSequence = true; // 다음 순서를 다 보여 줄 때까지 입력을 받지 않음
+            MemoScore++;
+            _memoSequence.Add(new Random().Next(4));
+            MemoStatusText = Loc.T("memo.correct");
+            await Task.Delay(1000);
+            await PlayMemoSequence();
         }
         private void EndMemoGame()
         {
-            MemoStatusText = Loc.T("memo.wrong"); IsMemoGameOpen = false; if (MemoScore > MemoHighScore) MemoHighScore = MemoScore; Bond = Clamp100(Bond + 5 + (MemoScore * 2)); Energy = Math.Max(Energy - 5, 5); Fullness = Math.Max(Fullness - 2, 5);
+            MemoStatusText = Loc.T("memo.wrong"); IsMemoGameOpen = false; if (MemoScore > MemoHighScore) MemoHighScore = MemoScore; TrDef = Math.Min(100, TrDef + Math.Min(MemoScore, MEMO_MAX_TRAINING)); Bond = Clamp100(Bond + 5 + (MemoScore * 2)); Energy = Math.Max(Energy - 5, 5); Fullness = Math.Max(Fullness - 2, 5);
 
-            EndMiniGameRoutine(17, 90); // 🌟 통합 초기화 로직 적용
+            EndMiniGameRoutine(MiniGame.Memo, MemoScore, 17, 90); // 🌟 통합 초기화 로직 적용
         }
 
         // --- 4. Clean Game ---
@@ -283,7 +318,7 @@ namespace TamaPoke.Models
             Bond = Clamp100(Bond + 2 + (CleanScore / 5));
             Energy = Math.Max(Energy - 5, 5);
 
-            EndMiniGameRoutine(17, 30); // 🌟 통합 초기화 로직 적용 (타이머는 30으로 설정)
+            EndMiniGameRoutine(MiniGame.Clean, CleanScore, 17, 30); // 🌟 통합 초기화 로직 적용 (타이머는 30으로 설정)
         }
         #endregion
     }

@@ -195,7 +195,7 @@ namespace TamaPoke.Models
             IsSkillLearnMenuOpen = false;
             IsSkillReplaceMenuOpen = false;
 
-            _ = ShowEventMessageAsync(finalMessage);
+            BattleMessage = finalMessage; // 배틀 화면이 대기 화면의 글을 가리므로 배틀 문구 자리에 보여 줍니다.
             await Task.Delay(2000);
 
             ProceedToCatchOrEnd();

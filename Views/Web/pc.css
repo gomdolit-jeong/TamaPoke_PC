@@ -1,0 +1,47 @@
+/* PC 창 모양에 맞춘 웹 화면 배치. 웹판 파일은 고치지 않고, PC에서 열 때만 덧붙입니다. (모양은 pc.js가 html에 pc-round처럼 적음) */
+html.pc-switching body { visibility: hidden; }
+html:is(.pc-round, .pc-card, .pc-board) body { min-height: 0; overflow: hidden; background: #1f2438; }
+html:is(.pc-round, .pc-card, .pc-board) :is(.site-footer, .title-layout) { display: none; } /* 시작 화면은 계정을 다시 불러오는 동안 잠깐 나올 때 */
+/* 이미지를 아직 받지 않았고 인터넷도 없으면, 시작 화면에서 뛰어다니는 포켓몬 자리에 안내 글자가 세로로 늘어서므로 숨깁니다. */
+.title-runner > [role="alert"] { display: none; }
+html:is(.pc-round, .pc-card, .pc-board) .page { padding: 0; }
+html:is(.pc-round, .pc-card, .pc-board) .pet-layout { display: block; }
+html:is(.pc-round, .pc-card, .pc-board) .pet-menu { display: none; } /* 몬스터볼 옆의 작은 창(BallMenu)에 대신 보여 줍니다. */
+
+/* ===== 카드: 도감, 파티, 배틀, 미니게임. 창 전체가 게임판입니다. ===== */
+html:is(.pc-card, .pc-board) .pet-layout > .pet-device { position: fixed; inset: 0; min-height: 0; border-radius: 9px; box-shadow: none; }
+html:is(.pc-card, .pc-board) :is(.pet-header, .pet-panel-header) { cursor: move; user-select: none; }
+/* 대전, 서바이벌, 디펜스 고르기: 웹판에서는 게임 화면 위에 뜨는 창이라, 카드를 꽉 채웁니다. */
+html.pc-card .pet-panel.arena-panel { inset: 0; width: auto; height: auto; border-radius: 9px; box-shadow: none; transform: none; }
+/* 배틀과 미니게임은 판 크기에 맞춘 낮은 카드 */
+html.pc-board { --tp-arena-scale: 1.24 !important; }
+html.pc-board .pet-device > .game-arena { margin-top: 0; }
+
+/* ===== 몬스터볼: 무대가 원을 채우고, 이름과 기분은 위, 상태와 버튼은 아래에 겹칩니다. (배경 96점 그림이 정확히 3배가 되는 288px) ===== */
+html.pc-round body { user-select: none; }
+html.pc-round .pet-layout > .pet-device { position: fixed; inset: 0; display: block; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: #1f2438; box-shadow: none; }
+html.pc-round .pet-device > .pet-stage { position: absolute; inset: 2px; height: auto; border: 0; border-radius: 50%; }
+
+html.pc-round .pet-device > .pet-header { position: absolute; inset: 19px 0 auto; z-index: 3; justify-content: center; align-items: center; gap: 6px; height: 26px; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
+html.pc-round .pet-header-ball, html.pc-round .pet-talk > .portrait { display: none; }
+html.pc-round .pet-header :is(h1, .pet-level) { margin: 0; padding: 0; border: 0; background: none; color: #fff; font-size: var(--pc-name-size, 17px); font-weight: bold; text-shadow: 0 0 3px #000, 1px 1px 0 rgb(0 0 0 / 70%); }
+html.pc-round .pet-device > .pet-talk { position: absolute; top: 43px; left: 50%; z-index: 3; width: 200px; margin: 0 0 0 -100px; pointer-events: none; }
+html.pc-round .pet-talk > .pet-mood { padding: 0; border: 0; background: none; color: #fff; font-size: 12px; text-shadow: 0 0 3px #000, 1px 1px 0 rgb(0 0 0 / 70%); }
+html.pc-round .pet-talk > .pet-mood::after { display: none; }
+
+html.pc-round .pet-stage > :is(.pet-stats, .pet-food-menu) { left: 40px; right: 40px; bottom: 70px; }
+html.pc-round .pet-stats li { grid-template-columns: 1.6rem 1fr 1.15rem; }
+html.pc-round:lang(en) .pet-stats li { grid-template-columns: 2.4rem 1fr 1.15rem; } /* Energy가 막대에 가리지 않게 */
+html.pc-round .pet-stage > .pet-poops { bottom: 112px; }
+html.pc-round .pet-device > .pet-actions { position: absolute; left: 50%; bottom: 22px; z-index: 3; display: flex; gap: 7px; margin: 0; transform: translateX(-50%); }
+html.pc-round .pet-device > .pet-actions button { width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; }
+html.pc-round .pet-device > .pet-actions button:is(:first-child, :last-child) { margin: -9px 0 9px; } /* 원을 따라 양끝을 올림 */
+html.pc-round .pet-actions span { display: none; }
+
+/* 진화·작별 버튼은 상태 막대 자리에 대신 나옵니다. */
+html.pc-round .pet-device:has(> .pet-prompt) .pet-stats { display: none; }
+html.pc-round .pet-device > .pet-prompt { position: absolute; left: 46px; right: 46px; bottom: 72px; z-index: 4; margin: 0; }
+html.pc-round .pet-device > .pet-prompt button { padding-inline: 6px; font-size: 13px; white-space: nowrap; }
+
+/* 웹 화면이 멈췄을 때 나오는 "다시 불러오기" */
+html.pc-round #blazor-error-ui { left: 40px; bottom: 110px; width: 212px; border-radius: 10px; font-size: 12px; text-align: center; }

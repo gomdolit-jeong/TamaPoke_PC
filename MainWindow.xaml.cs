@@ -165,7 +165,7 @@ namespace TamaPoke
         private DispatcherTimer? _updateCheckTimer;
         private Action? _balloonClickAction; // 지금 떠 있는 풍선 알림을 눌렀을 때 할 일
 
-        private void ShowActionBalloon(string title, string message, Action onClick)
+        public void ShowActionBalloon(string title, string message, Action? onClick)
         {
             if (_notifyIcon == null) return;
             _notifyIcon.ShowBalloonTip(10000, title, message, System.Windows.Forms.ToolTipIcon.Info);

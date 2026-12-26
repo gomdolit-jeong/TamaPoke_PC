@@ -313,7 +313,7 @@ namespace TamaPoke.Views
 
         private void MenuDex_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is PokemonState pet)
+            if (DataContext is PokemonState pet && pet.CanOpenPanels)
             {
                 pet.IsDexOpen = true;
                 if (pet.IsDexOpen) pet.IsProfileOpen = false;
@@ -322,7 +322,7 @@ namespace TamaPoke.Views
 
         private void MenuProfile_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is PokemonState pet && pet.IsAlive && !pet.IsEgg && !pet.IsSleeping)
+            if (DataContext is PokemonState pet && pet.CanOpenPanels && !pet.IsEgg && !pet.IsSleeping)
             {
                 pet.IsProfileOpen = true;
                 pet.ProfilePage = 0;
@@ -332,7 +332,7 @@ namespace TamaPoke.Views
         private void MenuInventory_Click(object sender, RoutedEventArgs e)
         {
             // 현재 화면의 데이터를 담당하는 PokemonState를 가져옵니다.
-            if (this.DataContext is Models.PokemonState state && state.IsAlive)
+            if (this.DataContext is Models.PokemonState state && state.CanOpenPanels)
             {
                 // 가방이 열려있으면 닫고, 닫혀있으면 엽니다.
                 state.IsInventoryOpen = !state.IsInventoryOpen;
@@ -348,7 +348,7 @@ namespace TamaPoke.Views
 
         private void MenuRelease_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is PokemonState pet && pet.IsAlive && !pet.IsEgg && !pet.IsSleeping)
+            if (DataContext is PokemonState pet && pet.CanRelease)
             {
                 MessageBoxResult result = System.Windows.MessageBox.Show(
                     Loc.T("release.confirm.message"),
@@ -372,7 +372,7 @@ namespace TamaPoke.Views
         private void MenuItem_OpenParty_Click(object sender, RoutedEventArgs e)
         {
             // DataContext가 PokemonState인지 확인하고 상태를 변경합니다.
-            if (this.DataContext is PokemonState state)
+            if (this.DataContext is PokemonState state && state.CanOpenPanels)
             {
                 state.OpenParty();
             }

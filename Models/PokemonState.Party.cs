@@ -28,7 +28,7 @@ namespace TamaPoke.Models
             {
                 SpeciesId = this.SpeciesId,
                 Name = this.Name.Replace(" ✨", ""), // 이름의 이로치 별표는 제거하고 순수 이름만 저장
-                SpriteFileName = this.SpriteFileName,
+                SpriteFileName = _spriteFileName, // 이미지가 아직 없어도 원래 모습을 남깁니다.
                 Level = this.Level,
                 AgeMinutes = this.AgeMinutes,
                 IsShiny = this.IsShiny,
@@ -90,6 +90,9 @@ namespace TamaPoke.Models
             IsSleeping = false;
             IsFarewellPostponed = false;
             NeglectTicks = 0;
+            Poops = 0;
+            MistakeCooldown = 0;
+            if (SkillCount == 0) RelearnFromLevel(); // 기술이 없는 멤버(예전 세이브)는 레벨에 맞는 기술을 배움
 
             OnPropertyChanged(nameof(Name));
             OnPropertyChanged(nameof(GenderDisplay));
@@ -106,6 +109,9 @@ namespace TamaPoke.Models
             if (Party == null) return;
             for (int i = 0; i < Party.Count; i++) Party[i].IsFirst = (i == 0);
         }
+
+        // 메뉴의 창(도감, 파티, 가방)을 열 수 있는 때: 배틀·미니게임·진화/이별 연출·파티 교체 중이 아닐 때
+        [JsonIgnore] public bool CanOpenPanels => !IsBattleOpen && !IsAnyMiniGameOpen && !IsCeremony && !IsSwapMode;
 
         private bool _isPartyOpen = false;
         [JsonIgnore] public bool IsPartyOpen
@@ -138,7 +144,7 @@ namespace TamaPoke.Models
         public void SwapMainWithParty(PartyMember targetMember)
         {
             if (targetMember == null || !Party.Contains(targetMember)) return;
-            if (!CanSyncLeader) return; // 알 상태/연출 중에는 교체 불가
+            if (!CanSyncLeader || IsBattleOpen || IsAnyMiniGameOpen) return; // 알 상태/연출/배틀/미니게임 중에는 교체 불가
 
             int targetIndex = Party.IndexOf(targetMember);
             if (targetIndex == 0) return;
@@ -203,7 +209,7 @@ namespace TamaPoke.Models
             if (Party == null || Party.Count == 0 || !CanSyncLeader) return;
 
             bool IsMain(PartyMember p) =>
-                p.SpeciesId == SpeciesId && p.SpriteFileName == SpriteFileName && p.Genes != null &&
+                p.SpeciesId == SpeciesId && p.SpriteFileName == _spriteFileName && p.Genes != null &&
                 p.Genes.HpGene == Genes.HpGene && p.Genes.AtkGene == Genes.AtkGene &&
                 p.Genes.DefGene == Genes.DefGene && p.Genes.SpeGene == Genes.SpeGene;
 
