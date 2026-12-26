@@ -118,6 +118,7 @@
             document.documentElement.classList.add('pc-' + now, 'pc-switching'); // PC가 창 모양을 바꾸고 pcReady를 부를 때까지 가립니다.
             shape = now;
             post('shape', now);
+            if (now === 'round') window.pcSync?.(); // 산책하거나 게임하는 사이에 다른 기기가 저장했으면 이제 맞춥니다. (cloud.js)
         }
         if ($('.pet-device')) isEntering = false;
         sendMenu();
@@ -149,6 +150,9 @@
     };
     document.fonts.addEventListener('loadingdone', () => { fittedName = ''; fitName(); }); // 글꼴이 바뀌면 너비도 달라짐
     window.pcReady = () => requestAnimationFrame(() => document.documentElement.classList.remove('pc-switching'));
+
+    // 휴대폰에서 하다가 돌아왔을 수 있으니, 몬스터볼을 만지기 전에 서버와 맞춥니다. (cloud.js가 20초에 한 번까지만 봅니다)
+    addEventListener('pointermove', () => window.pcSync?.(), true);
 
     // ===== 켤 때 시작 화면 건너뛰기 =====
     // 구글 계정은 다 불러온 뒤 "이어하기"를, 게스트로 하던 사람은 게스트 버튼을 대신 눌러 줍니다.

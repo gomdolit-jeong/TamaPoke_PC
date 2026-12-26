@@ -301,7 +301,8 @@ Change the language with **🌐** in the right-click menu; Pokémon and move nam
 - **Google sign-in** on the start screen or in the right-click menu opens your web browser. Once signed in, you raise the same Pokémon on your PC and in the web version.
 - Your save is uploaded every 5 minutes, when you go on a walk and when you quit. Right-click → **☁️ Save now** uploads it right away.
 - **You can keep playing offline.** Saves are always written to your PC first and uploaded once you're back online.
-- If you also played on another device in the meantime, TamaPoke asks which save to use. The other one is overwritten.
+- If you played on your phone, the PC picks up that save on its own when you come back. If the PC was just left running, the time that passed there is dropped, but items found on walks are added.
+- If you also did something on the PC, such as feeding, TamaPoke asks which save to use. The other one is overwritten.
 - The guest save and the account save are separate.
 
 ### Update TamaPoke (`Ctrl` + `U`)
