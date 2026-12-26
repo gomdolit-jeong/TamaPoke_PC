@@ -2,7 +2,8 @@
 // PC로 보내는 알림은 "종류:내용"이고, PC가 부르는 함수는 이름이 pc로 시작합니다.
 (() => {
     const post = (kind, text = '') => window.chrome.webview.postMessage(kind + ':' + text), $ = selector => document.querySelector(selector);
-    if (location.pathname === '/index.html') history.replaceState(null, '', new URLSearchParams(location.search).get('r') || '/');
+    const query = new URLSearchParams(location.search), isQuiet = query.has('quiet'); // 새 포켓몬을 넣으려고 조용히 다시 연 화면 (아래 pcNews)
+    if (location.pathname === '/index.html') history.replaceState(null, '', query.get('r') || '/');
 
     // ===== 세이브: 브라우저 저장소 대신 PC의 web-save.json에 둡니다. (WebSaveStore.cs) =====
     // 게임이 시작되기 전에 다 읽어 와야 해서 기다렸다 받습니다. 쓸 때마다 번호를 붙여, 다시 불러올 때 PC가 빠뜨린 것 없이 답하게 합니다.
@@ -21,6 +22,7 @@
         if (value === null) saved.delete(key); else saved.set(key, value);
         sessionStorage.setItem('pc.seq', ++seq);
         post('store', JSON.stringify([seq, key, value]));
+        if (/^tamapoke\.save(\.user\.|$)/.test(key)) reloadIfQuiet();
     };
     const store = {
         getItem: key => saved.get(String(key)) ?? null,
@@ -37,7 +39,9 @@
     Object.defineProperty(window, 'tamaPoke', {
         get: () => tamaPoke,
         set: api => {
+            const { playNotes } = api;
             tamaPoke = Object.assign(api, {
+                playNotes: notes => { if (!isQuiet || !isEntering) playNotes(notes); }, // 조용히 다시 열 때는 시작하는 소리를 내지 않습니다.
                 requestNotificationPermission: async () => true,
                 notify: (...texts) => post('notify', JSON.stringify(texts.map(text => text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').trim()))), // 윈도우 알림에는 도트 그림을 넣을 수 없어 이모지를 뺍니다.
                 downloadText: (fileName, text) => post('export', JSON.stringify([fileName, text])),
@@ -68,9 +72,32 @@
     };
     const webFetch = window.fetch;
     window.fetch = async (...args) => {
+        const address = String(args[0]?.url ?? args[0]);
+        if (address.startsWith('https://pc.tamapoke.example/cloud/')) {
+            cloudCalls++;
+            try { return await webFetch(...args); } finally { cloudCalls--; cloudAt = performance.now(); }
+        }
+        // 포켓몬 목록에는 PC가 새로 받아 둔 포켓몬까지 더해져 있습니다. (NewSprites.cs)
+        const list = /\bdata\/((?:pokemon|forms)\.json)/.exec(address)?.[1];
+        const added = list && await webFetch('https://pc.tamapoke.example/data/' + list).catch(() => null);
+        if (added?.ok) return added;
+
         const response = await webFetch(...args);
         const language = /\/lang\/(\w+)\.json/.exec(response.url)?.[1];
         return response.ok && PC_TEXTS[language] ? Response.json({ ...await response.json(), ...PC_TEXTS[language] }) : response;
+    };
+
+    // ===== 새 포켓몬 넣기 =====
+    // 웹 화면은 포켓몬 목록을 열 때 한 번만 읽습니다. 그래서 PC가 새 포켓몬을 받으면(pcNews) 몬스터볼을 한동안 만지지 않을 때, 세이브를 막 쓴 뒤에 다시 엽니다.
+    // 서버에 저장하는 도중에 다시 열면 어느 세이브가 새것인지 헷갈리므로, 주고받기가 끝나고 조금 지난 뒤에 합니다.
+    const CLOUD_REST = 3000;
+    let quietTime = null, touchedAt = performance.now(), cloudCalls = 0, cloudAt = -CLOUD_REST;
+    for (const name of ['pointerdown', 'click', 'keydown', 'wheel']) addEventListener(name, () => { touchedAt = performance.now(); }, true);
+    window.pcNews = time => { quietTime = time; };
+    const reloadIfQuiet = () => {
+        const now = performance.now();
+        if (quietTime === null || shape !== 'round' || $('.pet-ceremony')) return;
+        if (now - touchedAt >= quietTime && !cloudCalls && now - cloudAt >= CLOUD_REST) post('reload');
     };
 
     // ===== 창 모양에 맞는 배치 (pc.css) =====

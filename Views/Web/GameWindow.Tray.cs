@@ -16,6 +16,7 @@ namespace TamaPoke.Views.Web
         private const string LANGUAGE_KEY = "tamapoke.language"; // 웹 화면에서 고른 언어
         private const string WALK_HINT_KEY = "pc.walkHint";      // 산책에서 돌아오는 방법을 알려 준 적이 있는지
         private const int UPDATE_CHECK_HOURS = 6;
+        private const int SPRITE_CHECK_HOURS = 1; // 하루 한 번만 묻고, 인터넷이 안 됐으면 이만큼 뒤에 다시 합니다.
         private static readonly TimeSpan ExitUploadLimit = TimeSpan.FromSeconds(5);
 
         // 사용 설명서 (GitHub에서 보면 표와 이미지가 제대로 보이므로 브라우저로 엽니다)
@@ -26,7 +27,8 @@ namespace TamaPoke.Views.Web
         private readonly List<(TrayMenuItem Item, string Key)> _trayItems = new();
         private TrayMenuItem _walkItem = null!, _settingsItem = null!;
         private Action? _balloonClickAction; // 지금 떠 있는 풍선 알림을 눌렀을 때 할 일
-        private DispatcherTimer? _updateCheckTimer;
+        private DispatcherTimer? _updateCheckTimer, _spriteCheckTimer;
+        private Task _spriteCheck = Task.CompletedTask;
 
         private readonly List<RoamingPet> _pets = new();
         public IReadOnlyList<RoamingPet> Pets => _pets;
@@ -185,6 +187,7 @@ namespace TamaPoke.Views.Web
             if (TestArea != null) window.Close(); // 확인할 때는 띄우지 않습니다.
             else window.ShowDialog();
             _images.Refresh(); // 새로 받은 포켓몬 이미지를 쓰게
+            _ = CheckNewSpritesAsync();
         }
 
         // 화면이 뜬 뒤에 할 일: 세이브와 리소스 안내, 새 버전 확인
@@ -199,6 +202,23 @@ namespace TamaPoke.Views.Web
             _updateCheckTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(UPDATE_CHECK_HOURS) };
             _updateCheckTimer.Tick += async (_, _) => await CheckForUpdatesAsync();
             _updateCheckTimer.Start();
+
+            _ = CheckNewSpritesAsync();
+            _spriteCheckTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(SPRITE_CHECK_HOURS) };
+            _spriteCheckTimer.Tick += async (_, _) => await CheckNewSpritesAsync();
+            _spriteCheckTimer.Start();
+        }
+
+        // 몬스터볼을 이만큼 만지지 않으면 새 포켓몬을 넣으려고 화면을 다시 엽니다. (확인할 때는 줄임)
+        public TimeSpan QuietTime { get; init; } = TimeSpan.FromMinutes(5);
+
+        // 웹판에 새로 들어온 포켓몬을 받습니다. (NewSprites) 알림 설정과 상관없이 하고, 따로 알리지 않습니다.
+        // 웹 화면은 포켓몬 목록을 열 때 한 번만 읽으므로, 새로 넣을 것이 있으면 조용할 때 다시 열게 합니다. (pc.js)
+        private async Task CheckNewSpritesAsync()
+        {
+            if (!_spriteCheck.IsCompleted) return;
+            await (_spriteCheck = NewSprites.CheckAsync());
+            if (NewSprites.ReadAdded().Files.Keys.Except(_added.Files.Keys).Any()) Run($"pcNews({(int)QuietTime.TotalMilliseconds})");
         }
 
         // 새 프로그램 버전(새 버전마다 한 번)을 먼저 보고, 없으면 새 포켓몬 이미지(최대 한 달에 한 번)를 봅니다.

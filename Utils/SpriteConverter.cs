@@ -160,7 +160,7 @@ namespace TamaPoke.Utils
 		/// 파일 형식(v2): [버전 마커 -2][스트립 수] 이후 스트립마다
 		/// [FW][FH][Duration 개수][Duration...(1/60초 단위)][PNG 길이][PNG 바이트]
 		/// </summary>
-		private static bool AutoConvertPmdToBin(string folderPath, string xmlFilePath, string outputBinPath)
+		public static bool AutoConvertPmdToBin(string folderPath, string xmlFilePath, string outputBinPath)
 		{
 			try
 			{

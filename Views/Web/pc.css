@@ -1,4 +1,5 @@
 /* PC 창 모양에 맞춘 웹 화면 배치. 웹판 파일은 고치지 않고, PC에서 열 때만 덧붙입니다. (모양은 pc.js가 html에 pc-round처럼 적음) */
+html.pc-switching { overflow: hidden; }
 html.pc-switching body { visibility: hidden; }
 html:is(.pc-round, .pc-card, .pc-board) body { min-height: 0; overflow: hidden; background: #1f2438; }
 html:is(.pc-round, .pc-card, .pc-board) :is(.site-footer, .title-layout) { display: none; } /* 시작 화면은 계정을 다시 불러오는 동안 잠깐 나올 때 */

@@ -27,6 +27,7 @@ namespace TamaPoke.Views.Web
         private readonly WebSaveStore _store;
         private readonly WebCloud _cloud;
         private readonly WebImages _images = new();
+        private NewSprites.State _added = new(); // 지금 웹 화면이 알고 있는 새 포켓몬
         private CoreWebView2Environment? _environment;
         private WebView2? _view;
         private int _storeSeq;     // 웹 화면이 보낸 세이브 쓰기 가운데 마지막으로 받은 번호
@@ -168,6 +169,7 @@ namespace TamaPoke.Views.Web
             {
                 var uri = new Uri(e.Request.Uri);
                 if (uri.Host == PC_HOST && uri.AbsolutePath == "/icons.ttf") (type, body) = ("font/ttf", WebFiles.ReadEmbedded("icons.ttf"));
+                else if (uri.Host == PC_HOST && uri.AbsolutePath.StartsWith("/data/", StringComparison.Ordinal)) body = ReadList(Path.GetFileName(uri.AbsolutePath));
                 else if (uri.Host == PC_HOST)
                 {
                     string text = "";
@@ -188,6 +190,14 @@ namespace TamaPoke.Views.Web
             }
             if (_environment != null)
                 e.Response = _environment.CreateWebResourceResponse(new MemoryStream(body), status, status == 200 ? "OK" : "Error", $"Content-Type: {type}\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store");
+        }
+
+        // 포켓몬 목록과 모습 목록. 새로 받아 둔 포켓몬까지 더해서 알려 줍니다.
+        // 웹 화면은 포켓몬 목록을 먼저 읽으므로, 그 사이에 새 그림을 받아도 두 목록이 어긋나지 않게 그때의 것으로 답합니다.
+        private byte[] ReadList(string name)
+        {
+            if (name == "pokemon.json") _images.Added = _added = NewSprites.ReadAdded();
+            return NewSprites.ReadList(name, _added);
         }
 
         // 다시 불러오기 직전에 보낸 쓰기를 놓치지 않도록, 웹 화면이 보낸 마지막 번호까지 받은 뒤에 읽어 줍니다.
@@ -261,6 +271,9 @@ namespace TamaPoke.Views.Web
                 case "left":
                     _uploaded?.TrySetResult();
                     break;
+                case "reload": // 새로 받은 포켓몬이 나오도록 다시 엽니다. 메뉴를 펴 두었으면 접은 뒤에 pc.js가 다시 보냅니다.
+                    if (!Menu.IsVisible) Page?.Navigate($"https://{GAME_HOST}/index.html?quiet=1");
+                    break;
                 case "store-failed": // 세이브를 읽지 못해서 게임을 시작하지 않았습니다.
                     if (CanRestartPage(kind)) Page?.Navigate($"https://{GAME_HOST}/index.html");
                     break;
@@ -272,7 +285,8 @@ namespace TamaPoke.Views.Web
             // 포켓몬 이미지를 아직 받지 않았으면 바탕화면에 띄울 그림이 없으므로, 웹판의 산책 들판을 창 안에 보여 줍니다.
             bool isDesktopWalk = shape == GameShape.Walk && StartWalk();
             if (!isDesktopWalk) StopWalk();
-            SetShape(shape == GameShape.Walk && !isDesktopWalk ? GameShape.Wide : shape);
+            if (shape == GameShape.Walk && !isDesktopWalk) shape = GameShape.Wide;
+            if (shape != Shape) SetShape(shape); // 화면만 다시 열었으면 창은 그대로 둡니다. (최소화해 두었을 수 있음)
 
             if (!IsPageOpen)
             {

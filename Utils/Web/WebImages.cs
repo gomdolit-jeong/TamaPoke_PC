@@ -16,7 +16,7 @@ namespace TamaPoke.Utils.Web
     // 인터넷이 없을 때 초상화는 서 있는 그림의 얼굴로 대신하고, 나머지는 없다고 답합니다. (웹 화면이 기본 그림과 기본 글꼴을 씀)
     public sealed class WebImages
     {
-        private const string SPRITES = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/";
+        public const string SPRITES = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/";
         public static readonly IReadOnlyList<string> Addresses = new[] { SPRITES, "https://fonts.googleapis.com/", "https://fonts.gstatic.com/" };
 
         private const int IDLE_ACTION = 7;   // 서 있는 모션
@@ -33,6 +33,14 @@ namespace TamaPoke.Utils.Web
         private readonly ConcurrentDictionary<string, Dictionary<int, Strip>> _strips = new();
         private readonly ConcurrentDictionary<string, bool> _missing = new(); // 인터넷에도 없는 파일
         private DateTime _offlineUntil;
+
+        // 프로그램을 만든 뒤에 웹판에 들어온 포켓몬. 전에 없던 초상화를 이제 찾을 수 있으므로, 없다고 적어 둔 것은 지웁니다.
+        public NewSprites.State Added
+        {
+            private get => _added;
+            set { _added = value; _missing.Clear(); }
+        }
+        private NewSprites.State _added = new();
 
         // 포켓몬 이미지를 새로 받은 뒤에 부릅니다.
         public void Refresh() => _strips.Clear();
@@ -74,7 +82,7 @@ namespace TamaPoke.Utils.Web
             string[] parts = uri.AbsolutePath.Trim('/').Split('/'); // PMDCollab / SpriteCollab / 커밋 / 종류 / 번호... / 파일
             if (parts.Length < 6) return null;
             string kind = parts[3], path = string.Join('/', parts[4..^1]), file = parts[^1];
-            if (!_files.Value.TryGetValue(path, out string? name)) name = path.Contains('/') ? null : $"p{path}.bin";
+            if (!_files.Value.TryGetValue(path, out string? name) && !Added.Files.TryGetValue(path, out name)) name = path.Contains('/') ? null : $"p{path}.bin";
             if (name == null || !File.Exists(AppPaths.SpritePath(name))) return null;
 
             string bin = AppPaths.SpritePath(name);
@@ -169,6 +177,15 @@ namespace TamaPoke.Utils.Web
         // ==========================================
         // 인터넷에서 한 번 받아 남겨 두는 것
         // ==========================================
+        // 새 포켓몬의 초상화는 웹 화면이 아는 커밋에는 없을 수 있어서, 그림을 받은 커밋에서 찾습니다.
+        private Uri AddressOf(Uri uri)
+        {
+            string[] parts = uri.AbsolutePath.Split('/'); // 빈 글자 / PMDCollab / SpriteCollab / 커밋 / 종류 / 번호... / 파일
+            if (!uri.AbsoluteUri.StartsWith(SPRITES, StringComparison.Ordinal) || parts.Length < 7 || !Added.Files.ContainsKey(string.Join('/', parts[5..^1]))) return uri;
+            parts[3] = Added.Commit;
+            return new Uri(uri, string.Join('/', parts));
+        }
+
         private async Task<byte[]?> FromCacheOrInternetAsync(Uri uri, string userAgent)
         {
             string name = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(uri.AbsoluteUri)))[..32] + Path.GetExtension(uri.AbsolutePath);
@@ -180,7 +197,7 @@ namespace TamaPoke.Utils.Web
             byte[] body;
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                using var request = new HttpRequestMessage(HttpMethod.Get, AddressOf(uri));
                 if (userAgent.Length > 0) request.Headers.TryAddWithoutValidation("User-Agent", userAgent); // 글꼴 형식이 브라우저에 따라 다름
                 using var response = await Http.SendAsync(request);
                 if (response.StatusCode == System.Net.HttpStatusCode.NotFound) _missing[name] = true;

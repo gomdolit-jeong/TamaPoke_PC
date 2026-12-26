@@ -161,6 +161,7 @@ Opens as a small window next to the Poké Ball. Scroll down with the mouse wheel
 - Saves are written safely and backed up, and a damaged save is restored automatically from the backup.
 - Sign in with Google to save online too and continue in the web version. If you played in both places, TamaPoke asks which save to use.
 - On startup, missing or damaged data files and sprites are detected, and the updater opens with only the needed items checked.
+- Pokémon and forms newly added to the web version are checked once a day and downloaded automatically (once the Pokémon images are installed).
 </details>
 
 ---

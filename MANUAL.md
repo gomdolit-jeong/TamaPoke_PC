@@ -316,6 +316,8 @@ Change the language with **🌐** in the right-click menu; Pokémon and move nam
 
 > When the sprite source changes, a tray notification lets you know. The source changes often and the download is large, so this appears at most once a month and only if **Notify me about new versions** is on. Clicking it opens the updater with sprites checked.
 
+> **New Pokémon and forms show up on their own.** Once a day, TamaPoke checks what's new in the web version and downloads only the sprites your PC doesn't have. Once they're ready and you've left the Poké Ball alone for about 5 minutes, the screen briefly reloads with them. This only happens after the sprites have been downloaded, and whatever you've received works offline too.
+
 ---
 
 ## 13. FAQ

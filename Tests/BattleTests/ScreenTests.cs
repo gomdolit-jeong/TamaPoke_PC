@@ -1,4 +1,4 @@
-// 웹판과 같은 게임 화면을 PC에 잇는 부분의 테스트: 세이브 파일, 예전 세이브 옮기기, 산책, 그림, 로그인과 서버 요청
+// 웹판과 같은 게임 화면을 PC에 잇는 부분의 테스트: 세이브 파일, 예전 세이브 옮기기, 산책, 그림, 새 포켓몬 받기, 로그인과 서버 요청
 // 창, WebView2, 인터넷 없이 돌아갑니다. 파일은 테스트 폴더에만 만들고 끝나면 지웁니다.
 using System;
 using System.Collections.Generic;
@@ -39,6 +39,7 @@ static class ScreenTests
         Check = check;
         var http = CloudApi.Http;
         var imageHttp = WebImages.Http;
+        var spriteHttp = NewSprites.Http;
         try
         {
             CleanUp();
@@ -46,12 +47,14 @@ static class ScreenTests
             MoveTests();
             WalkTests();
             Task.Run(ImageTests).GetAwaiter().GetResult();
+            Task.Run(NewSpriteTests).GetAwaiter().GetResult();
             Task.Run(ServerTests).GetAwaiter().GetResult();
         }
         finally
         {
             CloudApi.Http = http;
             WebImages.Http = imageHttp;
+            NewSprites.Http = spriteHttp;
             PokemonState.IsSavingSuspended = false;
             SettingsManager.Save(new GameSettings());
             CleanUp();
@@ -262,6 +265,147 @@ static class ScreenTests
 
         File.Delete(bin);
         if (isFormsMade) Directory.Delete(WebFiles.Folder, true);
+    }
+
+    // ==========================================
+    // 웹판에 새로 들어온 포켓몬 받기 (가짜 저장소)
+    // ==========================================
+    static async Task NewSpriteTests()
+    {
+        const string WEB = "https://raw.githubusercontent.com/gomdolit-jeong/TamaPoke_Web/main/TamaPoke.Web/", ORIGINALS = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/";
+        const string MOTIONS = """
+        <AnimData><Anims>
+          <Anim><Name>Walk</Name><Index>0</Index><FrameWidth>24</FrameWidth><FrameHeight>32</FrameHeight><Durations><Duration>8</Duration><Duration>10</Duration></Durations></Anim>
+          <Anim><Name>Idle</Name><Index>7</Index><FrameWidth>24</FrameWidth><FrameHeight>40</FrameHeight><Durations><Duration>40</Duration></Durations></Anim>
+          <Anim><Name>Rest</Name><Index>9</Index><CopyOf>Idle</CopyOf></Anim>
+        </Anims></AnimData>
+        """;
+        string commit = new('a', 40), record = AppPaths.SpritePath("new_sprites.json"), temp = Path.Combine(AppContext.BaseDirectory, "WebData", "NewSprites");
+
+        var web = new Dictionary<string, byte[]>(); // 주소 → 내용. 없으면 404
+        string? cutAt = null;                       // 이 글자가 든 주소에서 인터넷이 끊김
+        var server = new Reply((request, _) =>
+        {
+            string url = request.RequestUri!.AbsoluteUri;
+            if (cutAt != null && url.Contains(cutAt)) throw new HttpRequestException("offline");
+            return web.TryGetValue(url, out byte[]? body) ? new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) } : new(HttpStatusCode.NotFound);
+        });
+        NewSprites.Http = WebImages.Http = new HttpClient(server);
+
+        // 목록: 꺼진 번호와 모습들. 원본의 그림: 걷기는 여덟 방향, 서 있기는 한 방향
+        static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
+        static byte[] Species(params int[] off) => Bytes(JsonSerializer.Serialize(Enumerable.Range(1, GameConstants.MAX_POKEMON_ID + 5).Select(id => new { Id = id, DisplayName = $"{id}번", HasSprite = !off.Contains(id) })));
+        void Draw(string folder)
+        {
+            string root = $"{ORIGINALS}{commit}/sprite/{folder}/";
+            (web[root + "AnimData.xml"], web[root + "Walk-Anim.png"], web[root + "Idle-Anim.png"]) = (Bytes(MOTIONS), Png(48, 256), Png(24, 40));
+        }
+        void Publish(string forms, params int[] off)
+        {
+            web[WEB + "Sprites/SpriteLoader.cs"] = Bytes($"public const string RepoUrl = \"{ORIGINALS}{commit}\";");
+            (web[WEB + "wwwroot/data/pokemon.json"], web[WEB + "wwwroot/data/forms.json"]) = (Species(off), Bytes(forms));
+        }
+
+        // 묶어 둔 목록에는 838~846번이 꺼져 있고, 나머지는 그림까지 있음
+        int[] news = Enumerable.Range(838, 9).ToArray();
+        string speciesList = Path.Combine(WebFiles.Folder, "data", "pokemon.json"), formList = Path.Combine(WebFiles.Folder, "data", "forms.json");
+        var originals = new[] { speciesList, formList }.ToDictionary(path => path, path => File.Exists(path) ? File.ReadAllBytes(path) : null);
+        bool isFolderMade = !Directory.Exists(WebFiles.Folder);
+        Directory.CreateDirectory(Path.GetDirectoryName(speciesList)!);
+        void Bundle(string forms, params int[] off) { File.WriteAllBytes(speciesList, Species(off)); File.WriteAllText(formList, forms); }
+        const string FORMS = """{"25":{"Shiny":"0025/0000/0001"}}""";
+        Bundle(FORMS, news);
+        var made = Enumerable.Range(1, GameConstants.MAX_POKEMON_ID).Except(news).Select(id => AppPaths.SpritePath($"p{id:D4}.bin")).Append(AppPaths.SpritePath("p0025_Shiny.bin")).Where(path => !File.Exists(path)).ToList();
+
+        // 게임에 알려 주는 목록에서 새로 켜진 번호와 모습
+        string Shown()
+        {
+            var added = NewSprites.ReadAdded();
+            var on = JsonNode.Parse(NewSprites.ReadList("pokemon.json", added))!.AsArray().Where(row => (bool)row!["HasSprite"]! && news.Contains((int)row["Id"]!)).Select(row => row!["Id"]!.ToString());
+            var forms = JsonNode.Parse(NewSprites.ReadList("forms.json", added))!.AsObject().Where(row => row.Key != "25").SelectMany(row => row.Value!.AsObject().Select(form => $"{row.Key}{form.Key}={form.Value}"));
+            return string.Join(" ", on.Concat(forms));
+        }
+        bool IsMade(string file) => File.Exists(AppPaths.SpritePath(file));
+        DateTime? CheckedAt() => File.Exists(record) ? JsonNode.Parse(File.ReadAllText(record))!["CheckedUtc"]?.GetValue<DateTime>() : null;
+        void NextDay() { var state = JsonNode.Parse(File.ReadAllText(record))!; state["CheckedUtc"] = DateTime.UtcNow.AddHours(-25); File.WriteAllText(record, state.ToJsonString()); }
+        async Task<List<string>> CheckNow() { int from = server.Asked.Count; await NewSprites.CheckAsync(); return server.Asked.Skip(from).ToList(); }
+
+        try
+        {
+            Publish("""{"25":{"Shiny":"0025/0000/0001"},"838":{"Shiny":"0838/0000/0001"}}""", news[1..]);
+            Draw("0838");
+            Draw("0838/0000/0001");
+            Check("새 포켓몬: 이미지를 아직 받지 않았으면 묻지 않음", (await CheckNow()).Count == 0 && Shown() == "", "");
+            foreach (string path in made) File.WriteAllBytes(path, new byte[] { 0xFE, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0 }); // 모션이 없는 그림 파일
+            _ = SpriteForms.IsUsable(838); // 그림 목록을 미리 읽어 둔 상태에서
+
+            var asked = await CheckNow();
+            Check("새 포켓몬: 새 번호와 모습만 고정 커밋에서 받아 켬", Shown() == "838 838Shiny=0838/0000/0001" && asked.Count == 9 && asked.Skip(3).All(url => url.Contains($"{commit}/sprite/0838/")) && SpriteForms.IsUsable(838), $"{Shown()}, 요청 {asked.Count}번");
+            var frames = BinSpriteReader.LoadFramesFromBin(AppPaths.SpritePath("p0838_Shiny.bin"));
+            Check("새 포켓몬: 산책 창도 읽을 수 있음", frames.Count == 10 && frames[0] is { FrameWidth: 24, FrameHeight: 32, Durations: [8, 10], Image.PixelHeight: 256 } && frames[9] is { FrameHeight: 40, Durations: [40] } && !Directory.Exists(temp), $"모션 {frames.Count}개");
+            Check("새 포켓몬: 하루 안에는 다시 묻지 않음", (await CheckNow()).Count == 0, "");
+
+            // 웹 화면은 예전 커밋의 주소로 물음. 받기 전에 물었을 때 없던 표정도 받은 뒤에는 나와야 함
+            var images = new WebImages();
+            web[$"{ORIGINALS}{commit}/portrait/0838/0000/0001/Happy.png"] = Bytes("새 얼굴");
+            web[$"{ORIGINALS}old/portrait/0025/Happy.png"] = Bytes("예전 얼굴");
+            async Task<string> Ask(string path) => Encoding.UTF8.GetString((await images.GetAsync(new Uri(ORIGINALS + "old/" + path), "test")).Body);
+            string early = await Ask("portrait/0838/0000/0001/Happy.png");
+            images.Added = NewSprites.ReadAdded();
+            Check("새 포켓몬: 모션은 받아 둔 그림으로, 표정은 새 커밋에서", early == "" && (await Ask("sprite/0838/0000/0001/AnimData.xml")).Contains("<Name>M9</Name>") && await Ask("portrait/0838/0000/0001/Happy.png") == "새 얼굴" && await Ask("portrait/0025/Happy.png") == "예전 얼굴", "");
+
+            // 다음 날: 쓸 수 없는 그림은 빼고 나머지만
+            NextDay();
+            commit = new('b', 40);
+            Publish("""{"838":{"Shiny":"0838/0000/0001","../evil":"0838/0002","Far":"0838/../0001","Other":"0025/0003"},"844":{"Female":"0844/0000/0000/0002"}}""", 846);
+            foreach (string folder in new[] { "0839", "0840", "0841", "0842", "0843", "0844", "0844/0000/0000/0002", "0845" }) Draw(folder);
+            string root = $"{ORIGINALS}{commit}/sprite/";
+            web.Remove(root + "0839/Walk-Anim.png");
+            web[root + "0840/Idle-Anim.png"] = Png(24, 40)[..^20];
+            web[root + "0841/Walk-Anim.png"] = Png(48, 64);
+            web[root + "0842/AnimData.xml"] = Bytes("<html><body>로그인하세요<br></body></html>");
+            web[root + "0843/Idle-Anim.png"][web[root + "0843/Idle-Anim.png"].AsSpan().IndexOf("IDAT"u8) + 4] ^= 0xFF; // 크기는 맞는데 그림이 깨짐
+            web[root + "0845/AnimData.xml"] = Bytes(MOTIONS.Replace("<Index>7", "<Index>6"));
+            asked = await CheckNow();
+            Check("새 포켓몬: 없거나 깨졌거나 크기가 다른 그림은 켜지 않음", Shown() == "838 844 838Shiny=0838/0000/0001 844Female=0844/0000/0000/0002" && !news.Except(new[] { 838, 844 }).Any(id => IsMade($"p{id:D4}.bin")) && !Directory.Exists(temp) && CheckedAt() != null, Shown());
+            Check("새 포켓몬: 이상한 이름과 모르는 번호는 묻지도 않음", !asked.Any(url => url.Contains("0002/A") && url.Contains("0838") || url.Contains("..") || url.Contains("0025") || url.Contains("/103")), $"요청 {asked.Count}번");
+
+            // 받다가 끊김: 받은 것까지만 켜고, 다음 차례에 이어서
+            NextDay();
+            Draw("0840");
+            Draw("0841");
+            cutAt = "0841/Idle";
+            await CheckNow();
+            string half = Shown();
+            bool isUnfinished = CheckedAt() < DateTime.UtcNow.AddHours(-24) && !IsMade("p0841.bin") && !Directory.Exists(temp);
+            cutAt = "https://";
+            asked = await CheckNow();
+            Check("새 포켓몬: 인터넷이 없어도 받아 둔 것까지는 나옴", half.StartsWith("838 840 844 ") && isUnfinished && asked.Count == 1 && Shown() == half, half);
+            cutAt = null;
+            asked = await CheckNow();
+            Check("새 포켓몬: 끊긴 것은 다음 차례에 이어서 받음", Shown().StartsWith("838 840 841 844 ") && !asked.Any(url => url.Contains("0840/")) && (await CheckNow()).Count == 0, $"{Shown()}, 요청 {asked.Count}번");
+
+            // 목록의 모양이 바뀌면 그대로 두고 내일 다시
+            NextDay();
+            web[WEB + "wwwroot/data/pokemon.json"] = Bytes("""{"list":[]}""");
+            half = Shown();
+            Check("새 포켓몬: 모르는 모양의 목록이면 그대로 둠", (await CheckNow()).Count == 3 && Shown() == half && (await CheckNow()).Count == 0, "");
+
+            // 프로그램을 업데이트해서 묶어 둔 목록이 새것이 됨. 그런데 그 가운데 842번은 그림이 없음
+            NextDay();
+            Draw("0842");
+            Publish(FORMS, 839, 843, 845, 846);
+            Bundle(FORMS, 839, 843, 845, 846);
+            await CheckNow();
+            Check("새 포켓몬: 업데이트한 뒤에는 묶어 둔 목록 그대로, 없는 그림만 받음", NewSprites.ReadAdded().Files.Count == 0 && NewSprites.ReadList("pokemon.json", NewSprites.ReadAdded()).SequenceEqual(File.ReadAllBytes(speciesList)) && IsMade("p0842.bin"), "");
+        }
+        finally
+        {
+            foreach (string path in made.Concat(news.SelectMany(AppPaths.GetSpriteForms)).Append(record)) File.Delete(path);
+            foreach (var (path, bytes) in originals) if (bytes != null) File.WriteAllBytes(path, bytes); else File.Delete(path);
+            if (isFolderMade) Directory.Delete(WebFiles.Folder, true);
+            SpriteForms.ResetCache();
+        }
     }
 
     // ==========================================
