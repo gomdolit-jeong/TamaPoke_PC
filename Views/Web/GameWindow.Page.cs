@@ -157,7 +157,7 @@ namespace TamaPoke.Views.Web
         }
 
         // ==========================================
-        // 웹 화면이 보내는 요청: 세이브 읽기, 로그인과 서버, 포켓몬 그림과 글꼴
+        // 웹 화면이 보내는 요청: 세이브 읽기, 로그인과 서버, 포켓몬 그림
         // ==========================================
         private async void Page_ResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
         {
@@ -168,8 +168,7 @@ namespace TamaPoke.Views.Web
             try
             {
                 var uri = new Uri(e.Request.Uri);
-                if (uri.Host == PC_HOST && uri.AbsolutePath == "/icons.ttf") (type, body) = ("font/ttf", WebFiles.ReadEmbedded("icons.ttf"));
-                else if (uri.Host == PC_HOST && uri.AbsolutePath.StartsWith("/data/", StringComparison.Ordinal)) body = ReadList(Path.GetFileName(uri.AbsolutePath));
+                if (uri.Host == PC_HOST && uri.AbsolutePath.StartsWith("/data/", StringComparison.Ordinal)) body = ReadList(Path.GetFileName(uri.AbsolutePath));
                 else if (uri.Host == PC_HOST)
                 {
                     string text = "";

@@ -10,7 +10,6 @@ namespace TamaPoke.Utils.Cloud
     public sealed class WebCloud
     {
         private const int REQUEST_SECONDS = 20, LOAD_SECONDS = 10; // 불러오기는 켤 때마다 기다리므로 더 짧게
-        private const int MAX_GENE = 31; // 서버가 받는 가장 큰 유전자 값 (웹판 ArenaRules.MAX_GENE)
         private static readonly TimeSpan SignInLimit = TimeSpan.FromMinutes(5);
         private static readonly JsonSerializerOptions JsonOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -181,11 +180,6 @@ namespace TamaPoke.Utils.Cloud
         // 성공하면 빈 글자. onlyBetter면 저장된 점수보다 높을 때만 저장합니다.
         private async Task<string> RankSaveAsync(string name, string season, JsonObject entry, bool onlyBetter)
         {
-            // 예전 PC판에서 잡은 포켓몬은 유전자가 100이라, 그대로 올리면 서버가 거절해서 대전 창이 열리지 않습니다.
-            // 웹판이 남의 기록을 보여 줄 때(ArenaRules.Sanitize)처럼 맞춰서 올리고, 세이브는 그대로 둡니다.
-            if (entry["genes"] is JsonArray genes)
-                entry["genes"] = new JsonArray(genes.Select(gene => (JsonNode)Math.Clamp(gene!.GetValue<int>(), 0, MAX_GENE)).ToArray());
-
             string field = CloudApi.RankField(name);
             var old = await CloudApi.RankGetAsync(name, season, RequireUid(), Limit());
             if (onlyBetter && old?[field]?.GetValue<double>() >= entry[field]?.GetValue<double>()) return "";

@@ -19,7 +19,8 @@ namespace TamaPoke.Views.Web
     // 몬스터볼 옆에 뜨는 작은 메뉴
     public partial class BallMenu : Window
     {
-        private readonly Dictionary<string, ImageSource> _icons = new();
+        // 그림은 웹 화면이 그려서 보내 줍니다. PC에만 있는 "업데이트"만 여기서 넣어 둡니다.
+        private readonly Dictionary<string, ImageSource> _icons = new() { ["update"] = new BitmapImage(new Uri("pack://application:,,,/TamaPoke;component/Assets/UI/icon_update.png")) };
         private IReadOnlyList<MenuRow> _rows = Array.Empty<MenuRow>();
 
         public event Action<MenuRow>? Picked;

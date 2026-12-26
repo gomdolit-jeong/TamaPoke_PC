@@ -41,9 +41,6 @@ try {
     Move-Item "$work\out\wwwroot" $target
     [System.IO.File]::WriteAllText((Join-Path $target "version.txt"), $commit)
     if (-not $Pinned) { [System.IO.File]::WriteAllText($versionFile, "$commit`r`n") }
-
-    # 이모지 대신 나오는 도트 그림에 빠진 것이 있으면 알려 줍니다. (Tools/make-icons.mjs, node가 있을 때만)
-    if (-not $Pinned -and (Get-Command node -ErrorAction SilentlyContinue)) { node (Join-Path $PSScriptRoot "make-icons.mjs") "$work\src\TamaPoke.Web" }
 }
 finally {
     if (Test-Path $work) { Remove-Item $work -Recurse -Force }

@@ -21,15 +21,11 @@ namespace TamaPoke.Utils.Web
             catch (Exception ex) when (ex is WebView2RuntimeNotFoundException or DllNotFoundException or BadImageFormatException) { return false; }
         }
 
-        // 실행 파일에 넣어 둔 pc.js, pc.css, icons.ttf
-        public static byte[] ReadEmbedded(string name)
+        // 실행 파일에 넣어 둔 pc.js, pc.css
+        public static string ReadEmbeddedText(string name)
         {
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name) ?? throw new FileNotFoundException(name);
-            using var memory = new MemoryStream();
-            stream.CopyTo(memory);
-            return memory.ToArray();
+            using var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name) ?? throw new FileNotFoundException(name), Encoding.UTF8);
+            return reader.ReadToEnd();
         }
-
-        public static string ReadEmbeddedText(string name) => Encoding.UTF8.GetString(ReadEmbedded(name));
     }
 }

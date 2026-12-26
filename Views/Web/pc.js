@@ -49,16 +49,6 @@
         },
     });
 
-    // ===== 이모지 대신 도트 그림 =====
-    // 웹판은 이모지를 글자로 쓰므로, 그 글자들만 도트 그림으로 된 글꼴로 나오게 합니다. (그림은 Tools/make-icons.mjs, 그림이 없는 이모지는 윈도우 이모지로 나옴)
-    const ICON_FONT = '"TamaPoke Icons", ';
-    const iconFont = new FontFace('TamaPoke Icons', 'url(https://pc.tamapoke.example/icons.ttf)', { weight: '1 1000', unicodeRange: 'U+2300-2BFF, U+1F000-1FAFF' });
-    document.fonts.add(iconFont);
-    iconFont.load().catch(() => { });
-    addEventListener('DOMContentLoaded', () => { document.body.style.fontFamily = ICON_FONT + getComputedStyle(document.body).fontFamily; });
-    const canvasFont = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
-    Object.defineProperty(CanvasRenderingContext2D.prototype, 'font', { ...canvasFont, set(font) { canvasFont.set.call(this, font.replace('px ', 'px ' + ICON_FONT)); } });
-
     // 브라우저 이야기인 문구는 PC에 맞는 말로 바꿔 줍니다. (나머지는 웹판 문구 그대로)
     const PC_TEXTS = {
         ko: {
@@ -224,7 +214,8 @@
     let menuItems = [], sentMenu = '';
 
     // 메뉴 창은 웹 화면의 글꼴을 쓸 수 없으므로, 여기서 그린 그림을 보냅니다.
-    const ICON_SIZE = 36, ICON_DOT = 4; // 9점짜리 그림의 한 점을 4px로 (글자 크기는 한 점의 7배, 글줄은 위에서 7점)
+    const ICON_SIZE = 36, ICON_DOT = 4; // 9점짜리 그림의 한 점을 4px로
+    const ICON_FONT = `${ICON_DOT * 6.5}px "TamaPoke Icons", sans-serif`; // 웹판의 도트 그림 글꼴 (글자 크기는 한 점의 6.5배, 글줄은 위에서 7점)
     const sendIcon = async (name, image) => {
         if (sentIcons.has(name)) return;
         sentIcons.add(name);
@@ -235,8 +226,8 @@
                 await image.decode();
                 paint.drawImage(image, 2, 2, ICON_SIZE - 4, ICON_SIZE - 4);
             } else {
-                await iconFont.loaded.catch(() => { }); // 못 불러왔으면 윈도우 이모지로 그림
-                paint.font = `${ICON_DOT * 7}px sans-serif`;
+                await document.fonts.load(ICON_FONT, name).catch(() => { }); // 못 불러왔으면 윈도우 이모지로 그림
+                paint.font = ICON_FONT;
                 paint.fillText(name, 0, ICON_DOT * 7);
             }
             post('icon', JSON.stringify([name, canvas.toDataURL().split(',')[1]]));
@@ -261,8 +252,7 @@
         }
         if (!ask) {
             hasLine = true;
-            sendIcon('⬇️');
-            add(UPDATE_TEXTS[document.documentElement.lang] ?? UPDATE_TEXTS.ko, '⬇️', null, true);
+            add(UPDATE_TEXTS[document.documentElement.lang] ?? UPDATE_TEXTS.ko, 'update', null, true);
         }
         menuItems = items;
         const menu = JSON.stringify(rows);

@@ -479,13 +479,10 @@ static class ScreenTests
         await Call("rankSave", "survival", "2026-W52", RECORD.Replace("120", "150"), true);
         Check("순위표: 더 좋은 기록만 저장", isKept && ranks.Values.First().ToJsonString().Contains("\"150\""), "");
 
-        // 대전: 예전 PC판에서 잡은 포켓몬은 유전자가 100인데 서버는 31까지만 받음
         ranks.Clear();
-        string arena = $$"""{"uid":"{{UID}}","tag":"#AB12","skills":[85,0,0,0],"genes":[100,7,0,31],"shiny":false,"points":1000}""";
+        string arena = $$"""{"uid":"{{UID}}","tag":"#AB12","skills":[85,0,0,0],"genes":[31,7,0,31],"shiny":false,"points":1000}""";
         int Writes() => server.Asked.Count(url => url.EndsWith("documents:commit", StringComparison.Ordinal));
         await Call("rankSave", "arena", "2026-W52", arena, false);
-        string genes = string.Join(",", ranks.Values.Single()!["genes"]!["arrayValue"]!["values"]!.AsArray().Select(gene => (string)gene!["integerValue"]!));
-        Check("순위표: 유전자는 서버가 받는 값으로 맞춰 올림", genes == "31,7,0,31", genes);
         int writes = Writes();
         bool isSame = await Value("rankSave", "arena", "2026-W52", arena, false) == "" && Writes() == writes;
         await Call("rankSave", "arena", "2026-W52", arena.Replace("1000", "1020"), false);

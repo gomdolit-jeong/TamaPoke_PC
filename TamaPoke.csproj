@@ -78,9 +78,9 @@
   <ItemGroup>
     <None Remove="Web\**" />
     <None Include="Web\**" Exclude="Web\js\cloud.js" CopyToOutputDirectory="PreserveNewest" />
-    <None Remove="Views\Web\*.js;Views\Web\*.css;Views\Web\*.ttf" />
+    <None Remove="Views\Web\*.js;Views\Web\*.css" />
     <None Include="Views\Web\cloud.js" Link="Web\js\cloud.js" CopyToOutputDirectory="PreserveNewest" Condition="Exists('Web\index.html')" />
-    <EmbeddedResource Include="Views\Web\pc.js;Views\Web\pc.css;Views\Web\icons.ttf" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Views\Web\pc.js;Views\Web\pc.css" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="WarnNoWebScreen" BeforeTargets="Build" Condition="!Exists('Web\index.html')">
     <Warning Text="Web 폴더가 없어 게임 화면 없이 빌드합니다. (예전 화면으로 켜짐) Tools\update-web.ps1을 먼저 실행하세요." />
