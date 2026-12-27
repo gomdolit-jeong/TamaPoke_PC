@@ -11,7 +11,7 @@
     <DisableWinFormsImplicitUsings>true</DisableWinFormsImplicitUsings>
     <!-- .NET 9 런타임이 없는 PC(지원이 2026-11-10에 끝남)에서는 더 새로운 .NET으로 켜집니다. -->
     <RollForward>Major</RollForward>
-    <FileVersion>4.11.4.0</FileVersion>
+    <FileVersion>4.12.0.0</FileVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
