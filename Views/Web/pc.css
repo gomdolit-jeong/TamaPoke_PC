@@ -5,6 +5,7 @@ html:is(.pc-round, .pc-card, .pc-board) body { min-height: 0; overflow: hidden; 
 html:is(.pc-round, .pc-card, .pc-board) :is(.site-footer, .title-layout) { display: none; } /* 시작 화면은 계정을 다시 불러오는 동안 잠깐 나올 때 */
 /* 이미지를 아직 받지 않았고 인터넷도 없으면, 시작 화면에서 뛰어다니는 포켓몬 자리에 안내 글자가 세로로 늘어서므로 숨깁니다. */
 .title-runner > [role="alert"] { display: none; }
+.title-links > a.title-link { display: none; } /* PC판 다운로드는 이미 PC판이라 필요 없습니다. */
 html:is(.pc-round, .pc-card, .pc-board) .page { padding: 0; }
 html:is(.pc-round, .pc-card, .pc-board) .pet-layout { display: block; }
 html:is(.pc-round, .pc-card, .pc-board) .pet-menu { display: none; } /* 몬스터볼 옆의 작은 창(BallMenu)에 대신 보여 줍니다. */

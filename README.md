@@ -87,7 +87,9 @@ Drag the Poké Ball with the left mouse button to place it anywhere on your desk
 | 🫧 | **Bath** — keep *Hygiene* up |
 
 ### Menu (right-click or ☰)
-Opens as a small window next to the Poké Ball. Scroll down with the mouse wheel to see the rest.
+**Right-click** the Poké Ball to open a small menu next to it. Scroll down with the mouse wheel to see the rest. ([What each item does](./MANUAL.md#right-click-menu))
+
+<img src="./ScreenShot/menu.jpg" width="560"/>
 
 ⚔️ Battle · 🏆 Arena · 🔥 Survival · 🛡️ Defense · 🏅 Gyms · 📋 Profile (stats, moves, medals) · 📂 Party · 🎒 Bag · 📖 Dex · 🌿 Walk · 🍃 Return to the wild · ⚙️ Settings · Google sign-in · 🌐 Language · ⬇️ Updates
 

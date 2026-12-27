@@ -67,7 +67,7 @@ const FOUND = ["Items", "MegaShards"]; // 산책하다 저절로 줍는 것
 const MAX_IDLE_MINUTES = 10; // 인터넷이 끊겨 더 오래 흘렀으면 그동안 자란 것이 아까울 수 있어 묻게 둡니다.
 
 function isIdle(before, now, key, owner) {
-    if (before === now) return true;
+    if (before === now || (before === undefined && !now)) return true; // 업데이트로 새로 생긴 값은 기본값이면 그대로인 것
     if (before && now && typeof before === "object" && typeof now === "object")
         return Object.keys({ ...before, ...now }).every((name) => isIdle(before[name], now[name], name, before));
     if (now > before) return GROWS.includes(key) || (key === "Energy" && owner.IsSleeping);

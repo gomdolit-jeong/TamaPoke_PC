@@ -5,7 +5,7 @@
 A short guide for new trainers. Feel free to jump to the part you need.
 
 **Contents**
-1. [The screen](#1-the-screen)
+1. [The screen](#1-the-screen) · [Right-click menu](#right-click-menu) · [Tray menu & shortcuts](#tray-menu--shortcuts)
 2. [Care](#2-care)
 3. [Mini-games](#3-mini-games)
 4. [Growth, evolution and farewell](#4-growth-evolution-and-farewell)
@@ -30,7 +30,7 @@ A short guide for new trainers. Feel free to jump to the part you need.
 | ① | Name & level | The Pokémon you are raising |
 | ② | Mood | A one-line hint about how it feels |
 | ③ | Weather & time | Day and night follow your real clock |
-| ④ | Pokémon | **Click** to pet it. **Right-click** anywhere on the Poké Ball to open the menu next to it |
+| ④ | Pokémon | **Click** to pet it. **Right-click** anywhere on the Poké Ball to open the [menu](#right-click-menu) next to it |
 | ⑤ | Status bars | Fullness · Energy · Joy · Hygiene |
 | ⑥ | Care buttons | 🍎 Feed · 🎮 Play (mini-games) · 🌙 Sleep · 🫧 Bath |
 | ⑦ | Opacity | Drag along the arc on the rim to fade the Poké Ball (top end = fully opaque) |
@@ -44,13 +44,37 @@ A short guide for new trainers. Feel free to jump to the part you need.
 
 **On the first start**: choose **Play as guest** to keep your save on this PC only, or **Google sign-in** to raise the same Pokémon as in the [web version](https://tamapoke.gomdolit.com/). After that, TamaPoke opens straight to your Pokémon. Pokémon from older versions are moved over automatically.
 
-**Menu** (right-click or ☰): opens as a small window next to the Poké Ball. Scroll down with the mouse wheel to see the rest. Right-click again or click anywhere else to close it.
+### Right-click menu
+
+**Right-click** anywhere on the Poké Ball to open a small menu next to it. The **☰** button at the top left does the same.
 
 <img src="./ScreenShot/menu.jpg" width="560"/>
 
-⚔️ Battle · 🏆 Arena · 🔥 Survival · 🛡️ Defense · 🏅 Gyms · 📋 Profile · 📂 Party · 🎒 Bag · 📖 Dex · 🌿 Walk · 🍃 Return to the wild · ⚙️ Settings · Google sign-in · 🌐 Language · ⬇️ Updates
+- Scroll down with the mouse wheel to see the rest.
+- Right-click again, click anywhere else or press `Esc` to close it.
+- Greyed-out items can't be used right now (battles while your Pokémon is asleep, for example).
 
-**Tray menu & shortcuts**
+| Menu | What it does |
+|---|---|
+| ⚔️ Battle | Fight a wild Pokémon → [Battles and catching](#6-battles-and-catching) |
+| 🏆 Arena | Take on other trainers' Pokémon → [Arena](#11-arena-survival-and-defense) |
+| 🔥 Survival | Hold out for 10 minutes against a swarm → [Survival](#11-arena-survival-and-defense) |
+| 🛡️ Defense | Place Pokémon to stop 25 waves → [Defense](#11-arena-survival-and-defense) |
+| 🏅 Gyms | Challenge leaders and collect badges → [Gyms](#7-gyms) |
+| 📋 Profile | Stats, moves, evolution conditions and medals → [Profile and medals](#5-profile-and-medals) |
+| 📂 Party | See your party and switch the main Pokémon → [Party and bag](#9-party-and-bag) |
+| 🎒 Bag | Check your items and Mega Stones → [Party and bag](#9-party-and-bag) |
+| 📖 Dex | Browse the Pokémon you've hatched or caught, by region |
+| 🌿 Walk | Your party roams the desktop → [Walk mode](#10-walk-mode) |
+| 🍃 Return to the wild | Release your current Pokémon. You'll be asked to confirm |
+| ⚙️ Settings | Nickname, farewell day, walks, notifications, save backup → [Settings](#12-settings-saves-and-updates) |
+| Google sign-in | Share your save with the web version. Once signed in, **Save now** and **Sign out** appear |
+| 🌐 Language | Switch between Korean and English |
+| ⬇️ Updates | Download images and data, check for a new version → [Updates](#12-settings-saves-and-updates) |
+
+### Tray menu & shortcuts
+
+Right-click the **tray icon** at the bottom right to open this menu. Click the Poké Ball once before using a shortcut.
 
 | Menu | Shortcut |
 |---|:---:|
@@ -178,7 +202,7 @@ Start a wild battle with right-click → **⚔️ Battle**, or **wait for one to
 - If your party is full, you can choose who to send away.
 
 ### Results
-- **Win**: attack training, more Bond, an offer to learn a new move, sometimes items and Mega Stone shards (up to 3 a day)
+- **Win**: attack training, more Bond, an offer to learn a new move (once per level), sometimes items and Mega Stone shards (up to 3 a day)
 - **Lose**: Joy and Energy go down
 
 > 💡 A wild Pokémon that shows up while you're away **runs automatically after 1 minute without input**.
@@ -286,6 +310,7 @@ Survival and Defense are played in a wide window. When a run is over, `Back` ret
 ### Settings (`Ctrl` + `O`)
 | Option | What it does |
 |---|---|
+| Nickname | The name shown in the Arena, Survival and Defense rankings (3–12 letters or numbers). You need to be signed in with Google. Without one, you appear as a tag (#AB12) |
 | Farewell (days) | How many days until you can say goodbye |
 | Pokémon on a walk | How many go on a walk (1–6) |
 | Pokémon size | Size on walks (0.5–5×) |
